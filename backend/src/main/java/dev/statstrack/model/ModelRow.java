@@ -15,6 +15,8 @@ public class ModelRow {
     private String code;
     private String name;
     private String unit;
+    /** Set when the indicator was imported from a nomenclator item. */
+    @Column(name = "nomenclator_item_id") private Long nomenclatorItemId;
     @Column(name = "sort_order") private int sortOrder;
     @Enumerated(EnumType.STRING) private Aggregation aggregation = Aggregation.SUM;
 }

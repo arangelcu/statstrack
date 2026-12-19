@@ -2,6 +2,10 @@ package dev.statstrack.model;
 
 import dev.statstrack.model.Enums.*;
 import dev.statstrack.model.Repos.*;
+import dev.statstrack.nomenclator.Nomenclator;
+import dev.statstrack.nomenclator.NomenclatorItem;
+import dev.statstrack.nomenclator.NomenclatorItemRepository;
+import dev.statstrack.nomenclator.NomenclatorRepository;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -18,9 +22,12 @@ public class ModelService {
     public record Structure(ModelVersion version, List<ModelRow> rows, List<ModelColumn> columns) {}
 
     private final Models models; private final Versions versions; private final Rows rows; private final Columns columns;
+    private final NomenclatorRepository nomenclators; private final NomenclatorItemRepository nomenclatorItems;
 
-    public ModelService(Models models, Versions versions, Rows rows, Columns columns) {
+    public ModelService(Models models, Versions versions, Rows rows, Columns columns,
+                        NomenclatorRepository nomenclators, NomenclatorItemRepository nomenclatorItems) {
         this.models = models; this.versions = versions; this.rows = rows; this.columns = columns;
+        this.nomenclators = nomenclators; this.nomenclatorItems = nomenclatorItems;
     }
 
     public StatModel model(Long id) {
@@ -91,6 +98,30 @@ public class ModelService {
             columns.save(mc);
         }
         return structure(draft);
+    }
+
+    /**
+     * Rebuilds the draft's indicator rows from the active items of a nomenclator (a tree keeps its hierarchy),
+     * leaving the columns as they are. Rows stay linked to their nomenclator items.
+     */
+    @Transactional
+    public Structure importRowsFromNomenclator(Long modelId, Long nomenclatorId, Aggregation aggregation, String unit) {
+        StatModel m = model(modelId);
+        if (m.getShape() == Shape.RECORDS) throw bad("records.noRows");
+        Nomenclator nom = nomenclators.findById(nomenclatorId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "nomenclator.notFound"));
+        List<NomenclatorItem> items = nomenclatorItems.findByNomenclatorIdOrderBySortOrderAscCodeAsc(nom.getId()).stream()
+            .filter(NomenclatorItem::isActive).sorted(Comparator.comparing(NomenclatorItem::getPath)).toList();
+        if (items.isEmpty()) throw bad("nomenclator.empty");
+        Map<Long, String> codeById = items.stream().collect(Collectors.toMap(NomenclatorItem::getId, NomenclatorItem::getCode));
+        List<RowSpec> specs = items.stream().map(i -> new RowSpec(i.getCode(), i.getName(), unit == null || unit.isBlank() ? null : unit,
+            i.getParentId() == null ? null : codeById.get(i.getParentId()), aggregation == null ? Aggregation.SUM : aggregation)).toList();
+        List<ColumnSpec> cols = latest(modelId).map(v -> columns.findByVersionIdOrderBySortOrder(v.getId()).stream()
+            .map(c -> new ColumnSpec(c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf(), c.getAccumulateScope(), c.getDataType())).toList())
+            .orElse(List.of());
+        Structure st = saveStructure(modelId, specs, cols);
+        Map<String, Long> itemByCode = items.stream().collect(Collectors.toMap(NomenclatorItem::getCode, NomenclatorItem::getId));
+        st.rows().forEach(r -> r.setNomenclatorItemId(itemByCode.get(r.getCode())));
+        return st;
     }
 
     @Transactional

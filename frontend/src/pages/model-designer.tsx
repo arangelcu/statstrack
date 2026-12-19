@@ -7,7 +7,7 @@ import { DateField, SelectField, TextField } from '@/components/fields'
 import { Button } from '@/components/ui/button'
 import { Card, PageTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { api, type Entity, type Period, type StatModel } from '@/lib/api'
+import { api, type Entity, type Nomenclator, type Period, type StatModel } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 
 interface RowSpec { code: string; name: string; unit: string; parentCode: string; aggregation: string }
@@ -30,6 +30,8 @@ export default function ModelDesigner() {
   const periods = useQuery({ queryKey: ['periods', id], queryFn: () => api.get<Period[]>(`/api/models/${id}/periods`) })
   const assignments = useQuery({ queryKey: ['assignments', id], queryFn: () => api.get<Assignment[]>(`/api/models/${id}/assignments`) })
 
+  const noms = useQuery({ queryKey: ['nomenclators'], queryFn: () => api.get<Nomenclator[]>('/api/nomenclators') })
+  const [nomId, setNomId] = useState('')
   const [rows, setRows] = useState<RowSpec[]>([])
   const [cols, setCols] = useState<ColSpec[]>([])
   useEffect(() => {
@@ -47,6 +49,10 @@ export default function ModelDesigner() {
       columns: cols.map((c) => ({ ...c, formula: c.formula || null, accumulateOf: c.accumulateOf || null, accumulateScope: c.accumulateOf ? c.accumulateScope : null, dataType: c.dataType })),
     }),
     onSuccess: () => { setMsg(t('entry.saved')); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
+  })
+  const importRows = useMutation({
+    mutationFn: () => api.post(`/api/models/${id}/structure/rows-from-nomenclator`, { nomenclatorId: Number(nomId), aggregation: 'SUM', unit: null }),
+    onSuccess: () => { setMsg(t('models.rowsImported')); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
   })
   const publish = useMutation({ mutationFn: () => api.post(`/api/models/${id}/publish`), onSuccess: () => { setMsg(''); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail })
 
@@ -72,7 +78,14 @@ export default function ModelDesigner() {
 
     {!records && <Card className="mb-4">
       <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{t('models.rows')}</h2>
-        <Button size="sm" variant="outline" onClick={() => setRows([...rows, { code: '', name: '', unit: '', parentCode: '', aggregation: 'SUM' }])}><Plus size={14} />{t('models.addRow')}</Button></div>
+        <div className="flex items-center gap-2">
+          <select aria-label={t('models.fromNomenclator')} className="h-8 rounded-md border bg-background px-2 text-sm" value={nomId} onChange={(e) => setNomId(e.target.value)}>
+            <option value="">{t('models.fromNomenclator')}</option>
+            {noms.data?.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+          </select>
+          <Button size="sm" variant="outline" disabled={!nomId || s?.status !== 'DRAFT'} onClick={() => importRows.mutate()}>{t('models.importRows')}</Button>
+          <Button size="sm" variant="outline" onClick={() => setRows([...rows, { code: '', name: '', unit: '', parentCode: '', aggregation: 'SUM' }])}><Plus size={14} />{t('models.addRow')}</Button>
+        </div></div>
       <div className="flex flex-col gap-2">{rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[8rem_1fr_6rem_8rem_6rem_2rem] gap-2">
           <Input placeholder={t('common.code')} value={r.code} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} />

@@ -24,6 +24,7 @@ public class ModelController {
     public record ColumnDto(Long id, String code, String name, String formula, String accumulateOf, String accumulateScope, String dataType) {}
     public record StructureDto(Long versionId, int number, VersionStatus status, List<RowDto> rows, List<ColumnDto> columns) {}
     public record StructureForm(@NotNull List<RowSpec> rows, @NotNull List<ColumnSpec> columns) {}
+    public record ImportRowsForm(@NotNull Long nomenclatorId, Aggregation aggregation, String unit) {}
     public record AssignmentDto(Long id, Long entityId, AssignMode mode) {}
     public record AssignmentForm(@NotNull Long entityId, @NotNull AssignMode mode) {}
     public record PeriodDto(Long id, Long modelId, String label, LocalDate startDate, LocalDate endDate, LocalDate dueDate, PeriodStatus status) {}
@@ -62,6 +63,11 @@ public class ModelController {
     @PutMapping("/{id}/structure") @PreAuthorize(WRITE)
     public StructureDto saveStructure(@PathVariable Long id, @Valid @RequestBody StructureForm f) {
         return toDto(service.saveStructure(id, f.rows(), f.columns()));
+    }
+
+    @PostMapping("/{id}/structure/rows-from-nomenclator") @PreAuthorize(WRITE)
+    public StructureDto rowsFromNomenclator(@PathVariable Long id, @Valid @RequestBody ImportRowsForm f) {
+        return toDto(service.importRowsFromNomenclator(id, f.nomenclatorId(), f.aggregation(), f.unit()));
     }
 
     @PostMapping("/{id}/publish") @PreAuthorize(WRITE)
