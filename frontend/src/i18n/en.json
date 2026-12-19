@@ -1,7 +1,7 @@
 {
   "app": { "name": "StatsTrack", "tagline": "Statistical models consolidated across an organization" },
   "nav": { "inbox": "My models", "summary": "Summary", "entities": "Entities", "nomenclators": "Nomenclators", "models": "Models", "logout": "Sign out" },
-  "login": { "title": "Sign in", "tenant": "Organization", "username": "Username", "password": "Password", "submit": "Sign in", "demo": "Demo: organization “demo”, users admin, corp, north, south, password admin123", "error": "Invalid credentials" },
+  "login": { "title": "Sign in", "tenant": "Organization", "username": "Username", "password": "Password", "submit": "Sign in", "demo": "Demo: organization “demo”, users corp, north, south, password admin123", "error": "Invalid credentials" },
   "common": { "save": "Save", "cancel": "Cancel", "delete": "Delete", "create": "Create", "code": "Code", "name": "Name", "type": "Type", "actions": "Actions", "loading": "Loading…", "empty": "No data", "confirm": "Are you sure?", "export": "Export to Excel", "edit": "Edit", "period": "Period", "model": "Model", "entity": "Entity", "unit": "Unit", "status": "Status", "select": "Select…" },
   "status": { "none": "Not started", "DRAFT": "Draft", "SUBMITTED": "Submitted", "APPROVED": "Approved", "RETURNED": "Returned", "OPEN": "Open", "CLOSED": "Closed", "PUBLISHED": "Published" },
   "inbox": { "title": "My pending models", "fill": "Fill in", "empty": "You have no assigned models in open periods." },

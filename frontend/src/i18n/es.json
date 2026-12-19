@@ -1,7 +1,7 @@
 {
   "app": { "name": "StatsTrack", "tagline": "Modelos estadísticos consolidados por organización" },
   "nav": { "inbox": "Mis modelos", "summary": "Resumen", "entities": "Entidades", "nomenclators": "Nomencladores", "models": "Modelos", "logout": "Salir" },
-  "login": { "title": "Iniciar sesión", "tenant": "Organización", "username": "Usuario", "password": "Contraseña", "submit": "Entrar", "demo": "Demo: organización «demo», usuarios admin, corp, north, south, contraseña admin123", "error": "Credenciales inválidas" },
+  "login": { "title": "Iniciar sesión", "tenant": "Organización", "username": "Usuario", "password": "Contraseña", "submit": "Entrar", "demo": "Demo: organización «demo», usuarios corp, north, south, contraseña admin123", "error": "Credenciales inválidas" },
   "common": { "save": "Guardar", "cancel": "Cancelar", "delete": "Eliminar", "create": "Crear", "code": "Código", "name": "Nombre", "type": "Tipo", "actions": "Acciones", "loading": "Cargando…", "empty": "Sin datos", "confirm": "¿Confirmar?", "export": "Exportar a Excel", "edit": "Editar", "period": "Período", "model": "Modelo", "entity": "Entidad", "unit": "Unidad", "status": "Estado", "select": "Seleccionar…" },
   "status": { "none": "Sin iniciar", "DRAFT": "Borrador", "SUBMITTED": "Enviado", "APPROVED": "Aprobado", "RETURNED": "Devuelto", "OPEN": "Abierto", "CLOSED": "Cerrado", "PUBLISHED": "Publicado" },
   "inbox": { "title": "Mis modelos pendientes", "fill": "Llenar", "empty": "No tienes modelos asignados en períodos abiertos." },

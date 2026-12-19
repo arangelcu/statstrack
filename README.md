@@ -26,7 +26,7 @@ cd frontend && npm install && npm run dev      # http://localhost:5173
 
 Demo login: organization `demo`, users `admin`, `corp` (reviewer of the root), `north`, `south` (reporters), password `admin123`. Fill the grid as `north` and `south`, submit, then open **Summary** as `corp` to see the sums and the recomputed percentage.
 
-For PostgreSQL set `DB_URL`, `DB_USER`, `DB_PASSWORD`; also `JWT_SECRET`, `CORS_ORIGINS` and `SEED_ENABLED=false` in production. `docker build backend` produces the backend image.
+For PostgreSQL set `DB_URL`, `DB_USER`, `DB_PASSWORD`; also `JWT_SECRET`, `CORS_ORIGINS`, `SEED_ADMIN_PASSWORD` (admin/superadmin) and `SEED_DEMO_PASSWORD` (demo reporters), or `SEED_ENABLED=false`, in production. `docker build backend` produces the backend image.
 
 ## Stack
 

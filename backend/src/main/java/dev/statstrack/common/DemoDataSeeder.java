@@ -23,6 +23,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final boolean enabled;
     private final String adminPassword;
+    private final String demoPassword;
     private final EntityTypeRepository types;
     private final OrgEntityRepository entities;
     private final Models models;
@@ -34,9 +35,10 @@ public class DemoDataSeeder implements ApplicationRunner {
                           EntityTypeRepository types, OrgEntityRepository entities, Models models,
                           ModelService modelService, Assignments assignments, Periods periods,
                           @Value("${statstrack.seed.enabled:true}") boolean enabled,
-                          @Value("${statstrack.seed.admin-password:admin123}") String adminPassword) {
+                          @Value("${statstrack.seed.admin-password:admin123}") String adminPassword,
+                          @Value("${statstrack.seed.demo-password:admin123}") String demoPassword) {
         this.tenants = tenants; this.users = users; this.encoder = encoder;
-        this.enabled = enabled; this.adminPassword = adminPassword;
+        this.enabled = enabled; this.adminPassword = adminPassword; this.demoPassword = demoPassword;
         this.types = types; this.entities = entities; this.models = models;
         this.modelService = modelService; this.assignments = assignments; this.periods = periods;
     }
@@ -88,7 +90,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void user(String username, String display, Long entityId) {
-        AppUser u = new AppUser(username, encoder.encode(adminPassword), display, Role.REPORTER);
+        AppUser u = new AppUser(username, encoder.encode(demoPassword), display, Role.REPORTER);
         u.setEntityId(entityId);
         users.save(u);
     }
