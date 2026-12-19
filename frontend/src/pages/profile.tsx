@@ -24,8 +24,8 @@ export default function ProfilePage() {
     onError: (e) => setMsg({ kind: 'error', text: errorMessage(e, t) }),
   })
   return (<>
-    <PageTitle>{t('profile.title')}</PageTitle>
-    <div className="max-w-xl">
+    <div className="mx-auto w-full max-w-xl">
+      <PageTitle>{t('profile.title')}</PageTitle>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
         <Form onSubmit={() => save.mutate()}>

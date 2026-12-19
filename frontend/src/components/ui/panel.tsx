@@ -13,7 +13,7 @@ export function Panel({ open, onOpenChange, title, notice, children }: Props) {
   const { t } = useTranslation()
   if (!open) return null
   return (
-    <section className="max-w-2xl">
+    <section className="mx-auto w-full max-w-2xl">
       <div className="mb-4 flex items-center gap-3">
         <Button size="icon" aria-label={t('common.back')} onClick={() => onOpenChange(false)}><ArrowLeft size={14} /></Button>
         <h1 className="text-lg font-semibold">{title}</h1>
