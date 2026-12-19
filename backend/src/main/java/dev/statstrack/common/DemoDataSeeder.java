@@ -32,15 +32,19 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ModelService modelService;
     private final Assignments assignments;
     private final Periods periods;
+    private final Submissions submissions;
+    private final Cells cells;
     private final JdbcTemplate jdbc;
     private final boolean resetData;
+    private final boolean history;
     private final String extraAdmin;
     private final String extraAdminPassword;
 
     public DemoDataSeeder(TenantRepository tenants, AppUserRepository users, UserScopeRepository scopes, PasswordEncoder encoder,
                           EntityTypeRepository types, OrgEntityRepository entities, Models models,
-                          ModelService modelService, Assignments assignments, Periods periods, JdbcTemplate jdbc,
+                          ModelService modelService, Assignments assignments, Periods periods, Submissions submissions, Cells cells, JdbcTemplate jdbc,
                           @Value("${statstrack.seed.reset:false}") boolean resetData,
+                          @Value("${statstrack.seed.history:true}") boolean history,
                           @Value("${statstrack.seed.extra-admin:}") String extraAdmin,
                           @Value("${statstrack.seed.extra-admin-password:}") String extraAdminPassword,
                           @Value("${statstrack.seed.enabled:true}") boolean enabled,
@@ -49,8 +53,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.tenants = tenants; this.users = users; this.scopes = scopes; this.encoder = encoder;
         this.enabled = enabled; this.adminPassword = adminPassword; this.demoPassword = demoPassword;
         this.types = types; this.entities = entities; this.models = models;
-        this.modelService = modelService; this.assignments = assignments; this.periods = periods;
-        this.jdbc = jdbc; this.resetData = resetData; this.extraAdmin = extraAdmin; this.extraAdminPassword = extraAdminPassword;
+        this.modelService = modelService; this.assignments = assignments; this.periods = periods; this.submissions = submissions; this.cells = cells;
+        this.jdbc = jdbc; this.resetData = resetData; this.history = history; this.extraAdmin = extraAdmin; this.extraAdminPassword = extraAdminPassword;
     }
 
     @Override
@@ -130,8 +134,39 @@ public class DemoDataSeeder implements ApplicationRunner {
             p.setModelId(m.getId()); p.setLabel("2026-11");
             p.setStartDate(LocalDate.of(2026, 11, 1)); p.setEndDate(LocalDate.of(2026, 11, 30)); p.setDueDate(LocalDate.of(2026, 12, 5));
             periods.save(p);
+            if (history) seedHistory(m, north, south);
         } finally {
             TenantContext.clear();
+        }
+    }
+
+    /** Six closed, approved months of plan vs. real data so charts, year-to-date columns and trends have something to show. */
+    private void seedHistory(StatModel m, OrgEntity north, OrgEntity south) {
+        Structure st = modelService.structure(modelService.published(m.getId()).orElseThrow());
+        ModelColumn plan = st.columns().stream().filter(c -> "PLAN".equals(c.getCode())).findFirst().orElseThrow();
+        ModelColumn real = st.columns().stream().filter(c -> "REAL".equals(c.getCode())).findFirst().orElseThrow();
+        int month = 0;
+        for (LocalDate start = LocalDate.of(2026, 5, 1); start.isBefore(LocalDate.of(2026, 11, 1)); start = start.plusMonths(1)) {
+            month++;
+            Period p = new Period();
+            p.setModelId(m.getId()); p.setLabel(start.getYear() + "-" + String.format("%02d", start.getMonthValue()));
+            p.setStartDate(start); p.setEndDate(start.plusMonths(1).minusDays(1)); p.setDueDate(start.plusMonths(1).plusDays(5));
+            p.setStatus(PeriodStatus.CLOSED);
+            p = periods.save(p);
+            int k = month;
+            for (OrgEntity e : List.of(north, south)) {
+                boolean n = e == north;
+                Submission sub = new Submission();
+                sub.setPeriodId(p.getId()); sub.setEntityId(e.getId()); sub.setVersionId(st.version().getId()); sub.setStatus(SubmissionStatus.APPROVED);
+                sub = submissions.save(sub);
+                for (ModelRow r : st.rows()) {
+                    double base = switch (r.getCode()) { case "MILK_L" -> n ? 1000 : 600; case "COWS" -> n ? 40 : 25; default -> 0.45; };
+                    double planV = base + (r.getCode().equals("PRICE") ? 0.01 * k : base * 0.02 * k);
+                    double realV = planV * (0.9 + 0.03 * ((k + (n ? 0 : 2)) % 5));
+                    cells.save(new CellValue(sub.getId(), r.getId(), plan.getId(), java.math.BigDecimal.valueOf(Math.round(planV * 100) / 100.0)));
+                    cells.save(new CellValue(sub.getId(), r.getId(), real.getId(), java.math.BigDecimal.valueOf(Math.round(realV * 100) / 100.0)));
+                }
+            }
         }
     }
 
