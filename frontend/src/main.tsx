@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './i18n'
 import './index.css'
 import App from './App'
-import { applyTheme, currentTheme } from './lib/theme'
+import { applyAccent, applyTheme, currentAccent, currentTheme } from './lib/theme'
 
 applyTheme(currentTheme())
+applyAccent(currentAccent())
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

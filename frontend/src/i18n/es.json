@@ -22,7 +22,9 @@
     "theme": "Cambiar tema claro u oscuro",
     "userMenu": "Menú de usuario",
     "profile": "Mi perfil",
-    "alerts": "Informes vencidos"
+    "alerts": "Informes vencidos",
+    "accent": "Tema de color",
+    "skip": "Saltar al contenido"
   },
   "login": {
     "title": "Iniciar sesión",

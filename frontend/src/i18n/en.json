@@ -22,7 +22,9 @@
     "theme": "Switch light or dark theme",
     "userMenu": "User menu",
     "profile": "My profile",
-    "alerts": "Overdue reports"
+    "alerts": "Overdue reports",
+    "accent": "Color theme",
+    "skip": "Skip to content"
   },
   "login": {
     "title": "Sign in",

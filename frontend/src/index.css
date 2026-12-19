@@ -66,3 +66,17 @@ h1 { @apply uppercase tracking-wide; }
 h2 { @apply text-xs font-semibold uppercase tracking-wider text-muted-foreground; }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 table { font-variant-numeric: tabular-nums; }
+
+/* Accent themes: the selected one (data-accent on <html>) replaces the primary color in light and dark mode. */
+[data-accent='blue'] { --color-primary: #2a5bd7; --color-primary-foreground: #ffffff; }
+.dark[data-accent='blue'] { --color-primary: #6f93ee; --color-primary-foreground: #0d1117; }
+[data-accent='teal'] { --color-primary: #0f766e; --color-primary-foreground: #ffffff; }
+.dark[data-accent='teal'] { --color-primary: #3fc1b3; --color-primary-foreground: #08110f; }
+[data-accent='green'] { --color-primary: #2f7d32; --color-primary-foreground: #ffffff; }
+.dark[data-accent='green'] { --color-primary: #6cc36f; --color-primary-foreground: #0a120a; }
+[data-accent='violet'] { --color-primary: #6d3fd1; --color-primary-foreground: #ffffff; }
+.dark[data-accent='violet'] { --color-primary: #a58cf0; --color-primary-foreground: #0f0b1a; }
+[data-accent='orange'] { --color-primary: #c2570c; --color-primary-foreground: #ffffff; }
+.dark[data-accent='orange'] { --color-primary: #f0985a; --color-primary-foreground: #1a0f06; }
+[data-accent='rose'] { --color-primary: #c2255c; --color-primary-foreground: #ffffff; }
+.dark[data-accent='rose'] { --color-primary: #ef7aa1; --color-primary-foreground: #1a0a10; }

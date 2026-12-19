@@ -6,7 +6,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { TourPanel } from '@/components/tour-dialog'
 import { api, type InboxItem } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { applyTheme, currentTheme, type Theme } from '@/lib/theme'
+import { ACCENTS, ACCENT_SWATCH, applyAccent, applyTheme, currentAccent, currentTheme, type Accent, type Theme } from '@/lib/theme'
 import { TOURS } from '@/lib/tours'
 import { cn } from '@/lib/utils'
 
@@ -19,9 +19,10 @@ export default function Layout() {
   const { user, loading, logout } = useAuth()
   const nav = useNavigate()
   const loc = useLocation()
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('menu') === 'collapsed')
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('menu') !== 'expanded')
   const [query, setQuery] = useState('')
   const [theme, setTheme] = useState<Theme>(currentTheme)
+  const [accent, setAccent] = useState<Accent>(currentAccent)
   const { data: inbox = [] } = useQuery({ queryKey: ['inbox'], queryFn: () => api.get<InboxItem[]>('/api/stats/inbox'), refetchInterval: 120_000 })
   const overdueCount = inbox.filter((i) => i.overdue).length
   const [tourOpen, setTourOpen] = useState(false)
@@ -49,11 +50,12 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-card focus:px-3 focus:py-2 focus:text-foreground">{t('nav.skip')}</a>
       <header className="flex h-12 items-center gap-3 bg-shell px-3 text-shell-foreground">
         <button aria-label={t('nav.toggle')} title={t('nav.toggle')} onClick={toggle} className="rounded p-1.5 hover:bg-shell-hover"><Menu size={18} /></button>
         <Link to="/" className="text-sm font-bold uppercase tracking-widest">{t('app.name')}</Link>
-        <span className="ml-2 rounded bg-white/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-white" title={t('nav.tenant')}>{user.tenant}</span>
-        <div className="relative mx-auto w-full max-w-md">
+        <span className="ml-2 hidden rounded bg-white/10 px-2 py-0.5 text-xs sm:inline font-semibold uppercase tracking-wider text-white" title={t('nav.tenant')}>{user.tenant}</span>
+        <div className="relative mx-auto hidden w-full max-w-md sm:block">
           <Search size={14} className="absolute left-2.5 top-2.5 text-shell-muted" />
           <input aria-label={t('nav.search')} placeholder={t('nav.search')} value={query} onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) { nav(matches[0].to); setQuery('') } if (e.key === 'Escape') setQuery('') }}
@@ -83,6 +85,14 @@ export default function Layout() {
             <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
             <div role="menu" className="absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-lg border border-border bg-card text-sm text-foreground shadow-lg">
               <div className="border-b border-border px-3 py-2"><p className="font-semibold">{user.displayName}</p><p className="text-xs text-muted-foreground">{user.username} · {user.role} · {user.tenant}</p></div>
+              <div role="radiogroup" aria-label={t('nav.accent')} className="flex items-center gap-2 border-b border-border px-3 py-2">
+                <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('nav.accent')}</span>
+                {ACCENTS.map((a) => (
+                  <button key={a} role="radio" aria-checked={accent === a} aria-label={a} title={a} onClick={() => { applyAccent(a); setAccent(a) }}
+                    style={{ backgroundColor: ACCENT_SWATCH[a] }}
+                    className={cn('h-5 w-5 rounded-full border-2', accent === a ? 'border-foreground' : 'border-transparent')} />
+                ))}
+              </div>
               <Link role="menuitem" to="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 font-semibold uppercase tracking-wider hover:bg-muted"><UserRound size={14} />{t('nav.profile')}</Link>
               <button role="menuitem" onClick={() => { setMenuOpen(false); logout() }} className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold uppercase tracking-wider text-destructive hover:bg-muted"><LogOut size={14} />{t('nav.logout')}</button>
             </div>
@@ -91,15 +101,14 @@ export default function Layout() {
       </header>
 
       <div className="flex flex-1">
-        <aside className={cn('flex shrink-0 flex-col bg-shell py-2 text-shell-foreground transition-[width] duration-150', collapsed ? 'w-14' : 'w-56')}>
+        <aside className={cn('flex shrink-0 flex-col bg-shell py-2 text-shell-foreground transition-[width] duration-150', collapsed ? 'w-14 max-md:hidden' : 'w-56 max-md:fixed max-md:inset-y-12 max-md:left-0 max-md:z-30 max-md:shadow-xl')}>
           <nav className="flex flex-col gap-0.5">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} title={collapsed ? l.label : undefined}
                 className={({ isActive }) => cn('relative flex h-10 items-center gap-3 px-4 text-sm font-medium hover:bg-shell-hover', collapsed && 'justify-center px-0',
-                  isActive && 'bg-shell-hover text-primary-foreground')}>
+                  isActive && 'bg-primary text-primary-foreground hover:bg-primary')}>
                 {({ isActive }) => (<>
-                  {isActive && <span className="absolute inset-y-0 left-0 w-1 bg-primary" />}
-                  <l.icon size={18} className={isActive ? 'text-[color-mix(in_oklab,var(--color-primary)_60%,white)]' : undefined} />
+                  <l.icon size={18} />
                   {!collapsed && <><span className="flex-1 uppercase tracking-wider">{l.label}</span>{isActive && <ChevronRight size={14} />}</>}
                 </>)}
               </NavLink>
@@ -107,7 +116,7 @@ export default function Layout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 p-6">
+        <main id="main" className="min-w-0 flex-1 p-3 md:p-6">
           <nav aria-label="breadcrumb" className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
             <Link to="/" className="hover:text-foreground">{t('app.name')}</Link>
             {current && current.to !== '/' && <><ChevronRight size={12} /><span className="font-medium text-foreground">{current.label}</span></>}
