@@ -19,7 +19,8 @@
     "language": "Switch language",
     "help": "Help",
     "noTour": "This screen has no guided tour yet",
-    "theme": "Switch light or dark theme"
+    "theme": "Switch light or dark theme",
+    "userMenu": "User menu"
   },
   "login": {
     "title": "Sign in",

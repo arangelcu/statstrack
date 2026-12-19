@@ -19,7 +19,8 @@
     "language": "Cambiar idioma",
     "help": "Ayuda",
     "noTour": "Esta pantalla no tiene guía todavía",
-    "theme": "Cambiar tema claro u oscuro"
+    "theme": "Cambiar tema claro u oscuro",
+    "userMenu": "Menú de usuario"
   },
   "login": {
     "title": "Iniciar sesión",

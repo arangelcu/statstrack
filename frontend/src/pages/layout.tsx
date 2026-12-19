@@ -1,16 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
-import { Bell, Building2, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, SlidersHorizontal, Users } from 'lucide-react'
+import { Building2, ChevronDown, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, SlidersHorizontal, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { TourPanel } from '@/components/tour-dialog'
-import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { applyTheme, currentTheme, type Theme } from '@/lib/theme'
 import { TOURS } from '@/lib/tours'
 import { cn } from '@/lib/utils'
 
 const START_YEAR = 2026
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
 
 /** App shell: dark-gray top bar, collapsible side menu and footer around the content. Colors come from theme tokens. */
 export default function Layout() {
@@ -22,8 +21,7 @@ export default function Layout() {
   const [query, setQuery] = useState('')
   const [theme, setTheme] = useState<Theme>(currentTheme)
   const [tourOpen, setTourOpen] = useState(false)
-  const pending = useQuery({ queryKey: ['inbox-count'], enabled: !!user, refetchInterval: 60_000,
-    queryFn: () => api.get<{ status: string | null }[]>('/api/stats/inbox') })
+  const [menuOpen, setMenuOpen] = useState(false)
   if (loading) return <p className="p-6">{t('common.loading')}</p>
   if (!user) return <Navigate to="/login" replace />
   const admin = user.role === 'ADMIN' || user.role === 'SUPERADMIN'
@@ -39,7 +37,6 @@ export default function Layout() {
 
   const toggle = () => { const next = !collapsed; setCollapsed(next); localStorage.setItem('menu', next ? 'collapsed' : 'expanded') }
   const matches = query.trim() ? links.filter((l) => l.label.toLowerCase().includes(query.trim().toLowerCase())) : []
-  const todo = pending.data?.filter((i) => i.status === null || i.status === 'DRAFT' || i.status === 'RETURNED').length ?? 0
   const year = new Date().getFullYear()
   const tour = TOURS[loc.pathname]
   const switchTheme = () => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(next); setTheme(next) }
@@ -62,13 +59,23 @@ export default function Layout() {
             </ul>
           )}
         </div>
-        <Link to="/" aria-label={t('nav.pending', { count: todo })} title={t('nav.pending', { count: todo })} className="relative rounded p-1.5 hover:bg-shell-hover">
-          <Bell size={18} />
-          {todo > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{todo}</span>}
-        </Link>
         <button aria-label={t('nav.theme')} title={t('nav.theme')} onClick={switchTheme} className="rounded p-1.5 hover:bg-shell-hover">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
         <button aria-label={t('nav.language')} title={t('nav.language')} onClick={() => i18n.changeLanguage(i18n.language === 'es' ? 'en' : 'es')}
           className="flex items-center gap-1 rounded p-1.5 text-xs font-semibold hover:bg-shell-hover"><Languages size={16} />{i18n.language === 'es' ? 'EN' : 'ES'}</button>
+        <div className="relative">
+          <button aria-label={t('nav.userMenu')} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}
+            className="flex items-center gap-2 rounded p-1 hover:bg-shell-hover">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{initials(user.displayName)}</span>
+            <ChevronDown size={14} />
+          </button>
+          {menuOpen && (<>
+            <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+            <div role="menu" className="absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-lg border border-border bg-card text-sm text-foreground shadow-lg">
+              <div className="border-b border-border px-3 py-2"><p className="font-semibold">{user.displayName}</p><p className="text-xs text-muted-foreground">{user.username} · {user.role} · {user.tenant}</p></div>
+              <button role="menuitem" onClick={() => { setMenuOpen(false); logout() }} className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold uppercase tracking-wider text-destructive hover:bg-muted"><LogOut size={14} />{t('nav.logout')}</button>
+            </div>
+          </>)}
+        </div>
       </header>
 
       <div className="flex flex-1">
@@ -86,12 +93,6 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className={cn('mt-auto flex flex-col gap-1 border-t border-white/10 px-3 pt-3 text-xs', collapsed && 'items-center px-0')}>
-            {!collapsed && <span className="px-1 text-shell-muted"><span className="block font-semibold text-shell-foreground">{user.displayName}</span>{user.role}</span>}
-            <button onClick={logout} title={t('nav.logout')} aria-label={t('nav.logout')} className="flex h-9 items-center gap-2 rounded px-2 font-semibold uppercase tracking-wider hover:bg-shell-hover">
-              <LogOut size={16} />{!collapsed && t('nav.logout')}
-            </button>
-          </div>
         </aside>
 
         <main className="min-w-0 flex-1 p-6">
