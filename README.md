@@ -1,5 +1,7 @@
 # StatsTrack
 
+[Leer en español](README.es.md) · [Architecture](docs/architecture.md)
+
 Configurable statistical models, filled in by the leaves of an organization tree and **consolidated automatically** for every parent entity, with Excel export. Multi-tenant, bilingual (Spanish / English), MIT licensed.
 
 > Rows are **indicators** (what is measured), columns are **categories** (how it is broken down: plan, real, men, women…). A model can have computed columns such as `[REAL] / [PLAN] * 100`.
@@ -24,7 +26,7 @@ Configurable statistical models, filled in by the leaves of an organization tree
 | Configuration | Versioned models (draft → published), indicator/category designer, **generate the indicator rows from a nomenclator** keeping its hierarchy, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods (opened by hand or generated for a date range) |
 | Model types | Two independent axes: **shape** (grid of indicators × categories, or free **records** with typed fields) and **periodicity** (daily, weekly, monthly, quarterly, annual). Grids support plan vs. actual with `% compliance` formulas, **year-to-date / all-time accumulated columns** and **same period last year** comparatives. The parent of a record model sees the record count and the sum of every numeric field. |
 | Statistical management | Inbox of pending models, editable grid, Draft → Submitted → Approved/Returned workflow, consolidated summary of any subtree, Excel export and **Excel import** into a draft grid (same layout as the export; computed columns are ignored) |
-| Look and feel | Dark-gray shell (top bar, collapsible side menu, footer), uppercase icon-first buttons with a single accent-colored primary, floating-label fields with soft inline validation, paginated tables, notices with icons, light/dark theme switch, per-screen help tours, and no modals: forms open as inline panels that replace the list. Theme tokens live in `frontend/src/index.css` |
+| Look and feel | Dark-gray shell (top bar, collapsible side menu, footer), uppercase icon-first buttons with a single accent-colored primary, floating-label fields with soft inline validation, paginated tables, notices with icons, light/dark theme switch plus six color themes (the active menu entry and primary buttons follow the chosen color), responsive layout with a side menu collapsed by default, per-screen help tours, and no modals: forms open as inline panels that replace the list. Theme tokens live in `frontend/src/index.css` |
 | Demo accounts | `SEED_EXTRA_ADMIN` and `SEED_EXTRA_ADMIN_PASSWORD` create an extra administrator in the demo tenant at startup (also on an already seeded database), so credentials never live in the repo |
 | Change history | Every successful write is recorded with who did it, and every cell change keeps its before/after value. Admins browse it on the History page |
 
@@ -48,13 +50,17 @@ Spring Boot 4.2 (Java 17), Spring Security + OAuth2 resource server (HS256 JWT),
 
 Design decisions are in [`docs/adr`](docs/adr).
 
-## Public demo on Vercel
+## Public demo
+
+The demo runs on Render (static site + Docker web service + free Postgres, described by `render.yaml`). The frontend also deploys to Vercel as a static Vite site, see below.
+
+### Vercel
 
 `frontend/` deploys to Vercel as a static Vite site (`frontend/vercel.json`; set the project root directory to `frontend` and `VITE_API_URL` to the backend URL). Vercel does not run Java directly: host the backend image from `backend/Dockerfile` on Vercel's Container Runtime (beta) or any Docker host (Render, Fly.io) with a Postgres database, and set `CORS_ORIGINS` to the Vercel domain.
 
 ## Roadmap
 
-More guided tours, column resizing, more frontend tests.
+More guided tours, event-driven notifications by e-mail, richer charts, more frontend tests.
 
 ## License
 
