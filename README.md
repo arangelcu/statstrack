@@ -4,6 +4,16 @@ Configurable statistical models, filled in by the leaves of an organization tree
 
 > Rows are **indicators** (what is measured), columns are **categories** (how it is broken down: plan, real, men, women…). A model can have computed columns such as `[REAL] / [PLAN] * 100`.
 
+## Screenshots
+
+| Inbox | Consolidated summary with charts |
+| --- | --- |
+| ![Inbox](docs/screenshots/1-inbox.png) | ![Summary](docs/screenshots/2-summary-charts.png) |
+
+| Dark theme | Entities |
+| --- | --- |
+| ![Dark theme](docs/screenshots/3-summary-dark.png) | ![Entities](docs/screenshots/4-entities.png) |
+
 ## What it does
 
 | Module | Highlights |
