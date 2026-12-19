@@ -15,6 +15,7 @@ Configurable statistical models, filled in by the leaves of an organization tree
 | Model types | Two independent axes: **shape** (grid of indicators × categories, or free **records** with typed fields) and **periodicity** (daily, weekly, monthly, quarterly, annual). Grids support plan vs. actual with `% compliance` formulas, **year-to-date / all-time accumulated columns** and **same period last year** comparatives. The parent of a record model sees the record count and the sum of every numeric field. |
 | Statistical management | Inbox of pending models, editable grid, Draft → Submitted → Approved/Returned workflow, consolidated summary of any subtree, Excel export and **Excel import** into a draft grid (same layout as the export; computed columns are ignored) |
 | Look and feel | Dark-gray shell (top bar, collapsible side menu, footer), uppercase icon-first buttons with a single accent-colored primary, floating-label fields with soft inline validation, paginated tables, notices with icons, light/dark theme switch, per-screen help tours, and no modals: forms open as inline panels that replace the list. Theme tokens live in `frontend/src/index.css` |
+| Demo accounts | `SEED_EXTRA_ADMIN` and `SEED_EXTRA_ADMIN_PASSWORD` create an extra administrator in the demo tenant at startup (also on an already seeded database), so credentials never live in the repo |
 | Change history | Every successful write is recorded with who did it, and every cell change keeps its before/after value. Admins browse it on the History page |
 
 ## Run it

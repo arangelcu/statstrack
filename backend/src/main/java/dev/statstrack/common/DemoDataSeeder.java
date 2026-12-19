@@ -34,11 +34,15 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final Periods periods;
     private final JdbcTemplate jdbc;
     private final boolean resetData;
+    private final String extraAdmin;
+    private final String extraAdminPassword;
 
     public DemoDataSeeder(TenantRepository tenants, AppUserRepository users, UserScopeRepository scopes, PasswordEncoder encoder,
                           EntityTypeRepository types, OrgEntityRepository entities, Models models,
                           ModelService modelService, Assignments assignments, Periods periods, JdbcTemplate jdbc,
                           @Value("${statstrack.seed.reset:false}") boolean resetData,
+                          @Value("${statstrack.seed.extra-admin:}") String extraAdmin,
+                          @Value("${statstrack.seed.extra-admin-password:}") String extraAdminPassword,
                           @Value("${statstrack.seed.enabled:true}") boolean enabled,
                           @Value("${statstrack.seed.admin-password:admin123}") String adminPassword,
                           @Value("${statstrack.seed.demo-password:admin123}") String demoPassword) {
@@ -46,7 +50,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.enabled = enabled; this.adminPassword = adminPassword; this.demoPassword = demoPassword;
         this.types = types; this.entities = entities; this.models = models;
         this.modelService = modelService; this.assignments = assignments; this.periods = periods;
-        this.jdbc = jdbc; this.resetData = resetData;
+        this.jdbc = jdbc; this.resetData = resetData; this.extraAdmin = extraAdmin; this.extraAdminPassword = extraAdminPassword;
     }
 
     @Override
@@ -55,6 +59,22 @@ public class DemoDataSeeder implements ApplicationRunner {
         if (resetData) resetAllData();
         seed("system", "Platform", "superadmin", Role.SUPERADMIN, "Super Admin");
         if (seed("demo", "Demo organization", "admin", Role.ADMIN, "Demo Admin")) seedDemoTenant();
+        ensureExtraAdmin();
+    }
+
+    /**
+     * Optional extra administrator for the demo tenant (SEED_EXTRA_ADMIN / SEED_EXTRA_ADMIN_PASSWORD). It is created at
+     * startup when missing, so it also works on a database that is already seeded, and keeps the credentials out of the repo.
+     */
+    private void ensureExtraAdmin() {
+        if (extraAdmin == null || extraAdmin.isBlank() || extraAdminPassword == null || extraAdminPassword.isBlank()) return;
+        TenantContext.set("demo");
+        try {
+            if (users.findByUsername(extraAdmin).isEmpty())
+                users.save(new AppUser(extraAdmin, encoder.encode(extraAdminPassword), extraAdmin, Role.ADMIN));
+        } finally {
+            TenantContext.clear();
+        }
     }
 
     /** One-off (SEED_RESET=true): empties every table except Flyway's history so the seed rebuilds the demo (PostgreSQL only). */
