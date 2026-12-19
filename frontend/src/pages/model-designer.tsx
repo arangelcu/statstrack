@@ -44,6 +44,18 @@ export default function ModelDesigner() {
   }, [structure.data])
 
   const fail = (e: unknown) => setMsg({ kind: 'error', text: errorMessage(e, t) })
+  /** Catches blank or repeated codes before the server does, naming the offending one. */
+  const validate = (): string | null => {
+    for (const [list, key] of [[rows, 'rows'], [cols, 'columns']] as const) {
+      const seen = new Set<string>()
+      for (const x of list) {
+        if (!x.code.trim() || !x.name.trim()) return t('models.blankCodeName', { part: t(`models.${key}`) })
+        if (seen.has(x.code.trim())) return t('models.duplicateCode', { code: x.code.trim() })
+        seen.add(x.code.trim())
+      }
+    }
+    return null
+  }
   const save = useMutation({
     mutationFn: () => api.put<Structure>(`/api/models/${id}/structure`, {
       rows: rows.map((r) => ({ ...r, unit: r.unit || null, parentCode: r.parentCode || null })),
@@ -68,13 +80,30 @@ export default function ModelDesigner() {
   const generate = useMutation({ mutationFn: () => api.post<unknown[]>(`/api/models/${id}/periods/generate`, { from: gen.from, to: gen.to, dueDays: 5 }), onSuccess: (r) => { setGenCount(r.length); qc.invalidateQueries({ queryKey: ['periods', id] }) }, onError: (e) => { setGenCount(null); fail(e) } })
   const closePeriod = useMutation({ mutationFn: (pid: number) => api.put(`/api/models/periods/${pid}/close`), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }) })
 
+  /** Rows that can be the parent of row `i`: named rows other than itself and its own descendants (no cycles). */
+  const parentOptions = (i: number) => {
+    const blocked = new Set<string>([rows[i].code])
+    let grew = true
+    while (grew) { grew = false; for (const r of rows) if (r.parentCode && blocked.has(r.parentCode) && !blocked.has(r.code)) { blocked.add(r.code); grew = true } }
+    return rows.filter((r) => r.code && !blocked.has(r.code))
+  }
+  /** Changing a row code keeps its children attached to it. */
+  const renameRow = (i: number, code: string) => {
+    const old = rows[i].code
+    setRows(rows.map((x, j) => j === i ? { ...x, code } : (old && x.parentCode === old ? { ...x, parentCode: code } : x)))
+  }
+  const removeRow = (i: number) => {
+    const old = rows[i].code
+    setRows(rows.filter((_, j) => j !== i).map((x) => (old && x.parentCode === old ? { ...x, parentCode: '' } : x)))
+  }
+
   const entityName = (eid: number) => entities.data?.find((e) => e.id === eid)?.name ?? eid
   const s = structure.data
   const records = model.data?.shape === 'RECORDS'
   const event = model.data?.periodicity === 'E'
   return (<>
     <PageTitle raw actions={<>
-      <Button variant="outline" onClick={() => save.mutate()}>{t('common.save')}</Button>
+      <Button variant="outline" onClick={() => { const err = validate(); if (err) setMsg({ kind: 'error', text: err }); else save.mutate() }}>{t('common.save')}</Button>
       <Button disabled={s?.status !== 'DRAFT'} onClick={() => publish.mutate()}>{t('models.publish')}</Button>
     </>}>{model.data?.name} {s && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t('models.version', { n: s.number })} · {t(`status.${s.status}`)}</span>}</PageTitle>
     {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
@@ -91,12 +120,16 @@ export default function ModelDesigner() {
         </div></div>
       <div className="flex flex-col gap-2">{rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[8rem_1fr_6rem_8rem_6rem_2rem] gap-2">
-          <Input placeholder={t('common.code')} value={r.code} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} />
+          <Input placeholder={t('common.code')} value={r.code} onChange={(e) => renameRow(i, e.target.value)} />
           <Input placeholder={t('common.name')} value={r.name} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
           <Input placeholder={t('common.unit')} value={r.unit} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))} />
-          <Input placeholder={t('models.parentCode')} value={r.parentCode} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, parentCode: e.target.value } : x))} />
+          <select aria-label={t('models.parentRow')} className="rounded-md border border-border bg-card px-1 text-sm" value={r.parentCode}
+            onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, parentCode: e.target.value } : x))}>
+            <option value="">{t('models.noParent')}</option>
+            {parentOptions(i).map((o) => <option key={o.code} value={o.code}>{o.code} · {o.name}</option>)}
+          </select>
           <select className="rounded-md border border-border bg-card px-1 text-sm" value={r.aggregation} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, aggregation: e.target.value } : x))}>{AGGS.map((a) => <option key={a}>{a}</option>)}</select>
-          <Button size="icon" aria-label={t('common.delete')} onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
+          <Button size="icon" aria-label={t('common.delete')} onClick={() => removeRow(i)}><Trash2 size={14} /></Button>
         </div>))}</div>
     </Card>}
 
@@ -116,7 +149,14 @@ export default function ModelDesigner() {
         <div key={i} className="grid grid-cols-[8rem_1fr_1fr_9rem_7rem_2rem] gap-2">
           <Input placeholder={t('common.code')} value={c.code} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} />
           <Input placeholder={t('common.name')} value={c.name} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-          <Input placeholder={`${t('models.formula')}: [REAL] / [PLAN] * 100`} value={c.formula} disabled={!!c.accumulateOf} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, formula: e.target.value } : x))} />
+          <div className="flex gap-1">
+            <Input placeholder={`${t('models.formula')}: [REAL] / [PLAN] * 100`} value={c.formula} disabled={!!c.accumulateOf} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, formula: e.target.value } : x))} />
+            <select aria-label={t('models.insertColumn')} className="w-16 rounded-md border border-border bg-card px-1 text-sm" value="" disabled={!!c.accumulateOf}
+              onChange={(e) => e.target.value && setCols(cols.map((x, j) => j === i ? { ...x, formula: `${x.formula}${x.formula && !x.formula.endsWith(' ') ? ' ' : ''}[${e.target.value}]` } : x))}>
+              <option value="">[ ]</option>
+              {cols.filter((o, j) => j !== i && o.code).map((o) => <option key={o.code} value={o.code}>{o.code}</option>)}
+            </select>
+          </div>
           <select aria-label={t('models.accumulateOf')} className="rounded-md border border-border bg-card px-1 text-sm" value={c.accumulateOf}
             onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, accumulateOf: e.target.value, formula: e.target.value ? '' : x.formula } : x))}>
             <option value="">{t('models.accumulateNone')}</option>

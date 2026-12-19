@@ -164,7 +164,12 @@
     "typeDATE": "Date",
     "eventHint": "An event is not tied to the calendar: just give it a name (for example \"Spring 2026 campaign\").",
     "generated": "{{count}} period(s) created",
-    "publishFirst": "Publish the model (at least one row and one column) before opening or generating periods."
+    "publishFirst": "Publish the model (at least one row and one column) before opening or generating periods.",
+    "parentRow": "Parent row",
+    "noParent": "No parent",
+    "blankCodeName": "Every item in “{{part}}” needs a code and a name",
+    "duplicateCode": "The code “{{code}}” is repeated",
+    "insertColumn": "Insert a column reference"
   },
   "errors": {
     "generic": "Something went wrong",

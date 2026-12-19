@@ -30,7 +30,22 @@ test('a designer builds a model, publishes it and generates periods', async ({ p
   await page.getByRole('button', { name: /add category|añadir categoría/i }).click()
   await page.getByPlaceholder(/^(code|código)$/i).last().fill('PLAN')
   await page.getByPlaceholder(/^(name|nombre)$/i).last().fill('Plan')
+  // a second indicator is attached to the first one through a select, never by typing its code
+  await page.getByRole('button', { name: /add indicator|añadir indicador/i }).click()
+  await page.getByPlaceholder(/^(code|código)$/i).nth(1).fill('R1')
+  await page.getByPlaceholder(/^(name|nombre)$/i).nth(1).fill('Row two')
   await page.getByRole('button', { name: /^(save|guardar)$/i }).click()
+  await expect(page.getByText(/repeated|repetido/i)).toBeVisible()
+  await page.getByPlaceholder(/^(code|código)$/i).nth(1).fill('R2')
+  await page.getByLabel(/parent row|fila padre/i).nth(1).selectOption('R1')
+  // a computed column is built by picking column references
+  await page.getByRole('button', { name: /add category|añadir categoría/i }).click()
+  await page.getByPlaceholder(/^(code|código)$/i).last().fill('DOUBLE')
+  await page.getByPlaceholder(/^(name|nombre)$/i).last().fill('Double')
+  await page.getByLabel(/insert a column reference|insertar referencia/i).last().selectOption('PLAN')
+  await expect(page.getByPlaceholder(/formula|fórmula/i).last()).toHaveValue('[PLAN]')
+  await page.getByRole('button', { name: /^(save|guardar)$/i }).click()
+  await expect(page.getByText(/saved|guardado/i).first()).toBeVisible()
   await page.getByRole('button', { name: /publish version|publicar versión/i }).click()
   await expect(page.getByText(/publish the model|publica el modelo/i)).toBeHidden()
 

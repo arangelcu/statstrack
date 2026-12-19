@@ -164,7 +164,12 @@
     "typeDATE": "Fecha",
     "eventHint": "Un evento no depende del calendario: basta con ponerle nombre (por ejemplo «Campaña primavera 2026»).",
     "generated": "Se crearon {{count}} período(s)",
-    "publishFirst": "Publica el modelo (al menos una fila y una columna) para poder abrir o generar períodos."
+    "publishFirst": "Publica el modelo (al menos una fila y una columna) para poder abrir o generar períodos.",
+    "parentRow": "Fila padre",
+    "noParent": "Sin padre",
+    "blankCodeName": "Cada elemento de «{{part}}» necesita código y nombre",
+    "duplicateCode": "El código «{{code}}» está repetido",
+    "insertColumn": "Insertar referencia a una columna"
   },
   "errors": {
     "generic": "Ocurrió un error",
