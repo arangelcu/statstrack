@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { DataTable } from '@/components/data-table/data-table'
 import { SelectField, TextField } from '@/components/fields'
+import { Form, FormFooter } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { PageTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
@@ -31,16 +33,16 @@ export default function ModelsPage() {
     { id: 'open', header: '', enableSorting: false, cell: ({ row }) => <Button asChild size="sm" variant="outline"><Link to={`/models/${row.original.id}`}>{t('common.edit')}</Link></Button> },
   ]
   return (<>
-    <PageTitle actions={<Button onClick={() => setOpen(true)}>{t('models.new')}</Button>}>{t('models.title')}</PageTitle>
+    <PageTitle count={data.length} actions={<Button onClick={() => setOpen(true)}><Plus size={14} />{t('common.add')}</Button>}>{t('models.title')}</PageTitle>
     <DataTable data={data} columns={cols} getRowId={(m) => String(m.id)} />
     <Dialog open={open} onOpenChange={setOpen} title={t('models.new')}>
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
+      <Form onSubmit={() => create.mutate()}>
         <TextField label={t('common.code')} value={form.code} onChange={(v) => setForm({ ...form, code: v })} required error={error} />
         <TextField label={t('common.name')} value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
         <SelectField label={t('models.periodicity')} value={form.periodicity} onChange={(v) => setForm({ ...form, periodicity: v })} options={PERIODICITIES.map((p) => ({ value: p, label: p }))} />
         <SelectField label={t('models.shape')} value={form.shape} onChange={(v) => setForm({ ...form, shape: v })} options={[{ value: 'GRID', label: t('models.shapeGRID') }, { value: 'RECORDS', label: t('models.shapeRECORDS') }]} />
-        <div className="flex justify-end gap-2"><Button variant="outline" type="button" onClick={() => setOpen(false)}>{t('common.cancel')}</Button><Button type="submit">{t('common.create')}</Button></div>
-      </form>
+        <FormFooter onCancel={() => setOpen(false)} />
+      </Form>
     </Dialog>
   </>)
 }

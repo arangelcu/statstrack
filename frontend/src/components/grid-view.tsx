@@ -44,7 +44,7 @@ export function GridView({ grid, edits = {}, onEdit }: Props) {
   ], [grid.columns])
   return (
     <EditContext.Provider value={{ grid, edits, onEdit }}>
-      <DataTable data={grid.rows} columns={columns} getRowId={(r) => String(r.id)} />
+      <DataTable data={grid.rows} columns={columns} getRowId={(r) => String(r.id)} paginate={false} />
     </EditContext.Provider>
   )
 }

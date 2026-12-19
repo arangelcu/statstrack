@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom'
 import { GridView } from '@/components/grid-view'
 import { RecordsEditor } from '@/components/records-editor'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { FileButton } from '@/components/file-button'
 import { Card, PageTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -20,10 +21,10 @@ export default function EntryPage() {
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [recs, setRecs] = useState<RecordRow[] | null>(null)
   const [comment, setComment] = useState('')
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
 
-  const done = (g: Grid, m = '') => { qc.setQueryData(key, g); setEdits({}); setRecs(null); setMsg(m) }
-  const fail = (e: unknown) => setMsg(errorMessage(e, t))
+  const done = (g: Grid, m = '') => { qc.setQueryData(key, g); setEdits({}); setRecs(null); setMsg(m ? { kind: 'success', text: m } : null) }
+  const fail = (e: unknown) => setMsg({ kind: 'error', text: errorMessage(e, t) })
 
   const start = useMutation({ mutationFn: () => api.post<Grid>(`/api/stats/entry/start?periodId=${periodId}&entityId=${entityId}`), onSuccess: (g) => done(g), onError: fail })
   const save = useMutation({
@@ -59,7 +60,7 @@ export default function EntryPage() {
       {grid.editable && <Button variant="outline" disabled={!dirty} onClick={() => (isRecords ? saveRecs.mutate() : save.mutate())}>{t('common.save')}</Button>}
       {grid.editable && <Button onClick={() => act.mutate('submit')}>{t('entry.submit')}</Button>}
     </>}>{t('entry.title')} {grid.status && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t(`status.${grid.status}`)}</span>}</PageTitle>
-    {msg && <p role="status" className="mb-2 text-sm text-primary">{msg}</p>}
+    {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     {!grid.submissionId && <p className="mb-3 text-sm text-muted-foreground">{t('entry.notStarted')}</p>}
     {grid.comment && <Card className="mb-3 text-sm">{t('entry.comment')}: {grid.comment}</Card>}
     {isRecords

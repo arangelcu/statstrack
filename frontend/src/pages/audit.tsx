@@ -43,6 +43,6 @@ export default function AuditPage() {
       <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('audit.prev')}</Button>
       <Button size="sm" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>{t('audit.next')}</Button>
     </div>
-    <DataTable data={q.data?.items ?? []} columns={cols} getRowId={(e) => String(e.id)} />
+    <DataTable data={q.data?.items ?? []} columns={cols} getRowId={(e) => String(e.id)} paginate={false} />
   </>)
 }

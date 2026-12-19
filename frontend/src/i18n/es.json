@@ -11,7 +11,14 @@
     "models": "Modelos",
     "logout": "Salir",
     "users": "Usuarios",
-    "audit": "Historial"
+    "audit": "Historial",
+    "toggle": "Contraer o expandir el menú",
+    "tenant": "Organización activa",
+    "search": "Buscar…",
+    "pending": "{{count}} pendientes",
+    "language": "Cambiar idioma",
+    "help": "Ayuda",
+    "noTour": "Esta pantalla no tiene guía todavía"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -43,7 +50,9 @@
     "status": "Estado",
     "select": "Seleccionar…",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "add": "Añadir",
+    "confirmAction": "Confirmar"
   },
   "status": {
     "none": "Sin iniciar",
@@ -53,7 +62,9 @@
     "RETURNED": "Devuelto",
     "OPEN": "Abierto",
     "CLOSED": "Cerrado",
-    "PUBLISHED": "Publicado"
+    "PUBLISHED": "Publicado",
+    "active": "Activo",
+    "inactive": "Inactivo"
   },
   "inbox": {
     "title": "Mis modelos pendientes",
@@ -221,6 +232,17 @@
     "cells": "Celdas modificadas",
     "filterUser": "Filtrar por usuario",
     "page": "Página {{page}} de {{pages}} · {{total}} eventos",
+    "prev": "Anterior",
+    "next": "Siguiente"
+  },
+  "form": {
+    "required": "Este campo es obligatorio"
+  },
+  "table": {
+    "noResults": "Ningún registro coincide",
+    "records": "{{count}} registros",
+    "perPage": "Por página",
+    "page": "Página {{page}} de {{pages}}",
     "prev": "Anterior",
     "next": "Siguiente"
   }

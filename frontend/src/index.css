@@ -1,16 +1,48 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
+/* Design tokens. Light is the default theme; the `.dark` block below only swaps the variables,
+   so the whole shell (header, side menu, footer, content) is ready for a dark mode later. */
 @theme {
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: #f6f7f9;
+  --color-foreground: #14161a;
   --color-card: #ffffff;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
-  --color-border: #e2e8f0;
-  --color-primary: #0f766e;
+  --color-muted: #eef0f3;
+  --color-muted-foreground: #5a6170;
+  --color-border: #d6dae1;
+  --color-primary: #2a5bd7;
   --color-primary-foreground: #ffffff;
-  --color-destructive: #dc2626;
+  --color-destructive: #c0292d;
+  --color-success: #2e7d32;
+  --color-warning: #9a6200;
+  --color-info: #0a7390;
+  --color-success-soft: #e6f4e7;
+  --color-warning-soft: #fdf1d8;
+  --color-destructive-soft: #fdeaea;
+  --color-info-soft: #def3f8;
+  --color-shell: #2a2d33;
+  --color-shell-hover: #373b43;
+  --color-shell-foreground: #e8eaee;
+  --color-shell-muted: #9aa1ad;
   --radius: 0.5rem;
 }
 
-body { @apply bg-background text-foreground antialiased; font-family: ui-sans-serif, system-ui, sans-serif; }
+.dark {
+  --color-background: #15171b;
+  --color-foreground: #e8eaee;
+  --color-card: #1e2126;
+  --color-muted: #272b32;
+  --color-muted-foreground: #a2a9b6;
+  --color-border: #3a3f48;
+  --color-primary: #6f93ee;
+  --color-primary-foreground: #0d1117;
+  --color-shell: #101215;
+  --color-shell-hover: #1c1f24;
+}
+
+body { @apply bg-background text-foreground antialiased; font-family: var(--font-sans); }
+h1 { @apply uppercase tracking-wide; }
+h2 { @apply text-xs font-semibold uppercase tracking-wider text-muted-foreground; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+table { font-variant-numeric: tabular-nums; }

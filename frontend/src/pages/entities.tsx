@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Form, FormFooter } from '@/components/form'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table/data-table'
 import { SelectField, TextField } from '@/components/fields'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { PageTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { api, type Entity, type EntityType } from '@/lib/api'
@@ -41,28 +44,28 @@ export default function EntitiesPage() {
     { header: t('common.code'), accessorKey: 'code' },
     { header: t('common.type'), accessorFn: (e) => typeName(e.typeId) },
     ...(admin ? [{ id: 'del', header: '', enableSorting: false, cell: ({ row }: { row: { original: Entity } }) => (
-      <Button variant="ghost" size="sm" onClick={() => setToDelete(row.original)}>{t('common.delete')}</Button>) } as ColumnDef<Entity>] : []),
+      <Button size="icon" aria-label={t('common.delete')} onClick={() => setToDelete(row.original)}><Trash2 size={14} /></Button>) } as ColumnDef<Entity>] : []),
   ]
   return (<>
-    <PageTitle actions={admin && <><Button variant="outline" onClick={() => setTypeOpen(true)}>{t('entities.newType')}</Button><Button onClick={() => setOpen(true)}>{t('entities.new')}</Button></>}>{t('entities.title')}</PageTitle>
-    {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+    <PageTitle count={entities.data?.length} actions={admin && <><Button variant="outline" onClick={() => setTypeOpen(true)}><Plus size={14} />{t('entities.newType')}</Button><Button onClick={() => setOpen(true)}><Plus size={14} />{t('common.add')}</Button></>}>{t('entities.title')}</PageTitle>
+    {error && <Notice kind="error">{error}</Notice>}
     <DataTable data={entities.data ?? []} columns={cols} getRowId={(e) => String(e.id)} />
 
     <Dialog open={open} onOpenChange={setOpen} title={t('entities.new')}>
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
+      <Form onSubmit={() => create.mutate()}>
         <TextField label={t('common.code')} value={form.code} onChange={(v) => setForm({ ...form, code: v })} required />
         <TextField label={t('common.name')} value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
-        <SelectField label={t('common.type')} value={form.typeId} onChange={(v) => setForm({ ...form, typeId: v })} placeholder={t('common.select')} options={(types.data ?? []).map((x) => ({ value: String(x.id), label: x.name }))} />
+        <SelectField label={t('common.type')} value={form.typeId} onChange={(v) => setForm({ ...form, typeId: v })} placeholder={t('common.select')} required options={(types.data ?? []).map((x) => ({ value: String(x.id), label: x.name }))} />
         <SelectField label={t('entities.parent')} value={form.parentId} onChange={(v) => setForm({ ...form, parentId: v })} placeholder={t('entities.root')} options={(entities.data ?? []).map((x) => ({ value: String(x.id), label: `${'— '.repeat(x.level)}${x.name}` }))} />
-        <div className="flex justify-end gap-2"><Button variant="outline" type="button" onClick={() => setOpen(false)}>{t('common.cancel')}</Button><Button type="submit" disabled={!form.typeId}>{t('common.create')}</Button></div>
-      </form>
+        <FormFooter onCancel={() => setOpen(false)} />
+      </Form>
     </Dialog>
     <Dialog open={typeOpen} onOpenChange={setTypeOpen} title={t('entities.newType')}>
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); createType.mutate() }}>
+      <Form onSubmit={() => createType.mutate()}>
         <TextField label={t('common.code')} value={typeForm.code} onChange={(v) => setTypeForm({ ...typeForm, code: v })} required />
         <TextField label={t('common.name')} value={typeForm.name} onChange={(v) => setTypeForm({ ...typeForm, name: v })} required />
-        <div className="flex justify-end gap-2"><Button variant="outline" type="button" onClick={() => setTypeOpen(false)}>{t('common.cancel')}</Button><Button type="submit">{t('common.create')}</Button></div>
-      </form>
+        <FormFooter onCancel={() => setTypeOpen(false)} />
+      </Form>
     </Dialog>
     <ConfirmDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)} title={toDelete?.name ?? ''} destructive onConfirm={() => toDelete && remove.mutate(toDelete.id)} />
   </>)

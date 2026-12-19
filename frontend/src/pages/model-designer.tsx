@@ -7,6 +7,7 @@ import { DateField, SelectField, TextField } from '@/components/fields'
 import { Button } from '@/components/ui/button'
 import { Card, PageTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
 import { api, type Entity, type Nomenclator, type Period, type StatModel } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 
@@ -23,7 +24,7 @@ export default function ModelDesigner() {
   const { t } = useTranslation()
   const { id } = useParams()
   const qc = useQueryClient()
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const model = useQuery({ queryKey: ['model', id], queryFn: () => api.get<StatModel>(`/api/models/${id}`) })
   const structure = useQuery({ queryKey: ['structure', id], retry: false, queryFn: () => api.get<Structure>(`/api/models/${id}/structure`) })
   const entities = useQuery({ queryKey: ['entities'], queryFn: () => api.get<Entity[]>('/api/entities') })
@@ -42,19 +43,19 @@ export default function ModelDesigner() {
     setCols(s.columns.map((c) => ({ code: c.code, name: c.name, formula: c.formula ?? '', accumulateOf: c.accumulateOf ?? '', accumulateScope: c.accumulateScope ?? 'YEAR', dataType: c.dataType ?? 'NUMBER' })))
   }, [structure.data])
 
-  const fail = (e: unknown) => setMsg(errorMessage(e, t))
+  const fail = (e: unknown) => setMsg({ kind: 'error', text: errorMessage(e, t) })
   const save = useMutation({
     mutationFn: () => api.put<Structure>(`/api/models/${id}/structure`, {
       rows: rows.map((r) => ({ ...r, unit: r.unit || null, parentCode: r.parentCode || null })),
       columns: cols.map((c) => ({ ...c, formula: c.formula || null, accumulateOf: c.accumulateOf || null, accumulateScope: c.accumulateOf ? c.accumulateScope : null, dataType: c.dataType })),
     }),
-    onSuccess: () => { setMsg(t('entry.saved')); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
+    onSuccess: () => { setMsg({ kind: 'success', text: t('entry.saved') }); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
   })
   const importRows = useMutation({
     mutationFn: () => api.post(`/api/models/${id}/structure/rows-from-nomenclator`, { nomenclatorId: Number(nomId), aggregation: 'SUM', unit: null }),
-    onSuccess: () => { setMsg(t('models.rowsImported')); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
+    onSuccess: () => { setMsg({ kind: 'success', text: t('models.rowsImported') }); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
   })
-  const publish = useMutation({ mutationFn: () => api.post(`/api/models/${id}/publish`), onSuccess: () => { setMsg(''); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail })
+  const publish = useMutation({ mutationFn: () => api.post(`/api/models/${id}/publish`), onSuccess: () => { setMsg(null); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail })
 
   const [assign, setAssign] = useState({ entityId: '', mode: 'DESCENDANTS' })
   const doAssign = useMutation({ mutationFn: () => api.post(`/api/models/${id}/assignments`, { entityId: Number(assign.entityId), mode: assign.mode }), onSuccess: () => qc.invalidateQueries({ queryKey: ['assignments', id] }), onError: fail })
@@ -70,11 +71,11 @@ export default function ModelDesigner() {
   const s = structure.data
   const records = model.data?.shape === 'RECORDS'
   return (<>
-    <PageTitle actions={<>
+    <PageTitle raw actions={<>
       <Button variant="outline" onClick={() => save.mutate()}>{t('common.save')}</Button>
       <Button disabled={s?.status !== 'DRAFT'} onClick={() => publish.mutate()}>{t('models.publish')}</Button>
     </>}>{model.data?.name} {s && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t('models.version', { n: s.number })} · {t(`status.${s.status}`)}</span>}</PageTitle>
-    {msg && <p role="alert" className="mb-3 text-sm text-destructive">{msg}</p>}
+    {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
     {!records && <Card className="mb-4">
       <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{t('models.rows')}</h2>
@@ -93,7 +94,7 @@ export default function ModelDesigner() {
           <Input placeholder={t('common.unit')} value={r.unit} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))} />
           <Input placeholder={t('models.parentCode')} value={r.parentCode} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, parentCode: e.target.value } : x))} />
           <select className="rounded-md border border-border bg-card px-1 text-sm" value={r.aggregation} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, aggregation: e.target.value } : x))}>{AGGS.map((a) => <option key={a}>{a}</option>)}</select>
-          <Button size="icon" variant="ghost" aria-label={t('common.delete')} onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
+          <Button size="icon" aria-label={t('common.delete')} onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
         </div>))}</div>
     </Card>}
 
@@ -108,7 +109,7 @@ export default function ModelDesigner() {
           <select aria-label={t('models.dataType')} className="rounded-md border border-border bg-card px-1 text-sm" value={c.dataType} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, dataType: e.target.value } : x))}>
             <option value="NUMBER">{t('models.typeNUMBER')}</option><option value="TEXT">{t('models.typeTEXT')}</option><option value="DATE">{t('models.typeDATE')}</option>
           </select>
-          <Button size="icon" variant="ghost" aria-label={t('common.delete')} onClick={() => setCols(cols.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
+          <Button size="icon" aria-label={t('common.delete')} onClick={() => setCols(cols.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
         </div>) : (
         <div key={i} className="grid grid-cols-[8rem_1fr_1fr_9rem_7rem_2rem] gap-2">
           <Input placeholder={t('common.code')} value={c.code} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} />
@@ -123,7 +124,7 @@ export default function ModelDesigner() {
             onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, accumulateScope: e.target.value } : x))}>
             <option value="YEAR">{t('models.scopeYEAR')}</option><option value="ALL">{t('models.scopeALL')}</option><option value="PREV_YEAR">{t('models.scopePREV_YEAR')}</option>
           </select>
-          <Button size="icon" variant="ghost" aria-label={t('common.delete')} onClick={() => setCols(cols.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
+          <Button size="icon" aria-label={t('common.delete')} onClick={() => setCols(cols.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
         </div>)))}</div>
     </Card>
 
@@ -132,7 +133,7 @@ export default function ModelDesigner() {
         <h2 className="mb-2 font-semibold">{t('models.assignments')}</h2>
         <ul className="mb-3 text-sm">{(assignments.data ?? []).map((a) => (
           <li key={a.id} className="flex items-center justify-between border-b border-border py-1">{entityName(a.entityId)} · {t(`models.${a.mode}`)}
-            <Button size="sm" variant="ghost" onClick={() => unassign.mutate(a.id)}>{t('common.delete')}</Button></li>))}</ul>
+            <Button size="icon" aria-label={t('common.delete')} onClick={() => unassign.mutate(a.id)}><Trash2 size={14} /></Button></li>))}</ul>
         <div className="flex items-end gap-2">
           <SelectField className="flex-1" label={t('common.entity')} value={assign.entityId} onChange={(v) => setAssign({ ...assign, entityId: v })} placeholder={t('common.select')} options={(entities.data ?? []).map((e) => ({ value: String(e.id), label: `${'— '.repeat(e.level)}${e.name}` }))} />
           <SelectField label={t('models.mode')} value={assign.mode} onChange={(v) => setAssign({ ...assign, mode: v })} options={[{ value: 'SELF', label: t('models.SELF') }, { value: 'DESCENDANTS', label: t('models.DESCENDANTS') }]} />
@@ -143,7 +144,7 @@ export default function ModelDesigner() {
         <h2 className="mb-2 font-semibold">{t('models.periods')}</h2>
         <ul className="mb-3 text-sm">{(periods.data ?? []).map((p) => (
           <li key={p.id} className="flex items-center justify-between border-b border-border py-1">{p.label} · {t(`status.${p.status}`)}
-            {p.status === 'OPEN' && <Button size="sm" variant="ghost" onClick={() => closePeriod.mutate(p.id)}>{t('models.closePeriod')}</Button>}</li>))}</ul>
+            {p.status === 'OPEN' && <Button size="sm" variant="outline" onClick={() => closePeriod.mutate(p.id)}>{t('models.closePeriod')}</Button>}</li>))}</ul>
         <div className="grid grid-cols-2 gap-2">
           <TextField label={t('models.label')} value={period.label} onChange={(v) => setPeriod({ ...period, label: v })} />
           <DateField label={t('models.due')} value={period.dueDate} onChange={(v) => setPeriod({ ...period, dueDate: v })} />
