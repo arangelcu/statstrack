@@ -31,6 +31,7 @@ class DesignerRoleTest {
         post(designer, "/api/models", "{\"code\":\"DESIGNED\",\"name\":\"By designer\",\"periodicity\":\"M\"}").andExpect(status().isCreated());
         post(north, "/api/models", "{\"code\":\"NOPE\",\"name\":\"No\",\"periodicity\":\"M\"}").andExpect(status().isForbidden());
         post(designer, "/api/users", "{\"username\":\"x\",\"displayName\":\"X\",\"role\":\"VIEWER\",\"password\":\"password123\"}").andExpect(status().isForbidden());
-        post(designer, "/api/nomenclators", "{\"code\":\"DN\",\"name\":\"N\",\"structure\":\"LINEAR\"}").andExpect(status().isForbidden());
+        post(designer, "/api/nomenclators", "{\"code\":\"DN\",\"name\":\"N\",\"structure\":\"LINEAR\"}").andExpect(status().isCreated());
+        post(north, "/api/nomenclators", "{\"code\":\"NN\",\"name\":\"N\",\"structure\":\"LINEAR\"}").andExpect(status().isForbidden());
     }
 }

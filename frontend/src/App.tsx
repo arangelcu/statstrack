@@ -17,6 +17,12 @@ import SummaryPage from '@/pages/summary'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
 
+/** Administrators and model designers. */
+function DesignerOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return user && ['ADMIN', 'SUPERADMIN', 'DESIGNER'].includes(user.role) ? <>{children}</> : <Navigate to="/" replace />
+}
+
 function AdminOnly({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   return user && (user.role === 'ADMIN' || user.role === 'SUPERADMIN') ? <>{children}</> : <Navigate to="/" replace />
@@ -38,8 +44,8 @@ export default function App() {
               <Route path="users" element={<AdminOnly><UsersPage /></AdminOnly>} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="audit" element={<AdminOnly><AuditPage /></AdminOnly>} />
-              <Route path="models" element={<AdminOnly><ModelsPage /></AdminOnly>} />
-              <Route path="models/:id" element={<AdminOnly><ModelDesigner /></AdminOnly>} />
+              <Route path="models" element={<DesignerOnly><ModelsPage /></DesignerOnly>} />
+              <Route path="models/:id" element={<DesignerOnly><ModelDesigner /></DesignerOnly>} />
             </Route>
           </Routes>
         </BrowserRouter>

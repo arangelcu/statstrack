@@ -18,7 +18,7 @@ import { errorMessage } from '@/lib/errors'
 export default function NomenclatorsPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
-  const admin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN'
+  const admin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN' || user?.role === 'DESIGNER'
   const qc = useQueryClient()
   const [selected, setSelected] = useState<Nomenclator | null>(null)
   const [open, setOpen] = useState(false)

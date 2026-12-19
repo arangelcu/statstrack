@@ -20,7 +20,7 @@ public class NomenclatorController {
                           int sortOrder, String path, boolean active) {}
     public record ItemForm(Long parentId, @NotBlank String code, @NotBlank String name, Integer sortOrder, Boolean active) {}
 
-    private static final String WRITE = "hasAnyRole('ADMIN','SUPERADMIN')";
+    private static final String WRITE = "hasAnyRole('ADMIN','SUPERADMIN','DESIGNER')";
     private final NomenclatorRepository noms;
     private final NomenclatorItemRepository items;
 
