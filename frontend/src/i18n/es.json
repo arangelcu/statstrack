@@ -53,7 +53,8 @@
     "yes": "Sí",
     "no": "No",
     "add": "Añadir",
-    "confirmAction": "Confirmar"
+    "confirmAction": "Confirmar",
+    "back": "Volver"
   },
   "status": {
     "none": "Sin iniciar",
@@ -97,7 +98,8 @@
     "newType": "Nuevo tipo",
     "parent": "Padre",
     "root": "(raíz)",
-    "move": "Mover"
+    "move": "Mover",
+    "confirmDelete": "¿Eliminar «{{name}}»?"
   },
   "nomenclators": {
     "title": "Nomencladores",

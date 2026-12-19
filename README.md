@@ -14,7 +14,7 @@ Configurable statistical models, filled in by the leaves of an organization tree
 | Configuration | Versioned models (draft → published), indicator/category designer, **generate the indicator rows from a nomenclator** keeping its hierarchy, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods (opened by hand or generated for a date range) |
 | Model types | Two independent axes: **shape** (grid of indicators × categories, or free **records** with typed fields) and **periodicity** (daily, weekly, monthly, quarterly, annual). Grids support plan vs. actual with `% compliance` formulas, **year-to-date / all-time accumulated columns** and **same period last year** comparatives. The parent of a record model sees the record count and the sum of every numeric field. |
 | Statistical management | Inbox of pending models, editable grid, Draft → Submitted → Approved/Returned workflow, consolidated summary of any subtree, Excel export and **Excel import** into a draft grid (same layout as the export; computed columns are ignored) |
-| Look and feel | Dark-gray shell (top bar, collapsible side menu, footer), uppercase icon-first buttons with a single accent-colored primary, floating-label fields with soft inline validation, paginated tables, notices with icons. Theme tokens live in `frontend/src/index.css` |
+| Look and feel | Dark-gray shell (top bar, collapsible side menu, footer), uppercase icon-first buttons with a single accent-colored primary, floating-label fields with soft inline validation, paginated tables, notices with icons, light/dark theme switch, per-screen help tours, and no modals: forms open as inline panels that replace the list. Theme tokens live in `frontend/src/index.css` |
 | Change history | Every successful write is recorded with who did it, and every cell change keeps its before/after value. Admins browse it on the History page |
 
 ## Run it
@@ -43,7 +43,7 @@ Design decisions are in [`docs/adr`](docs/adr).
 
 ## Roadmap
 
-Dark theme (the shell is already token-based), a guided tour behind the Help button, a monthly view screen for daily models, more frontend tests.
+More guided tours, column resizing, more frontend tests.
 
 ## License
 

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { FileButton } from '@/components/file-button'
 import { Card, PageTitle } from '@/components/ui/card'
-import { Dialog } from '@/components/ui/dialog'
+import { Panel } from '@/components/ui/panel'
 import { api, type Nomenclator, type NomenclatorItem } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/errors'
@@ -54,7 +54,9 @@ export default function NomenclatorsPage() {
     { header: t('common.code'), accessorKey: 'code' },
     ...(admin ? [{ id: 'del', header: '', enableSorting: false, cell: ({ row }: { row: { original: NomenclatorItem } }) => <Button size="icon" aria-label={t('common.delete')} onClick={() => removeItem.mutate(row.original.id)}><Trash2 size={14} /></Button> } as ColumnDef<NomenclatorItem>] : []),
   ]
+  const panelOpen = open || itemOpen
   return (<>
+    {!panelOpen && (<>
     <PageTitle count={noms.data?.length} actions={admin && <Button onClick={() => setOpen(true)}><Plus size={14} />{t('common.add')}</Button>}>{t('nomenclators.title')}</PageTitle>
     {error && <Notice kind="error">{error}</Notice>}
     <DataTable data={noms.data ?? []} columns={nomCols} getRowId={(n) => String(n.id)} />
@@ -65,21 +67,22 @@ export default function NomenclatorsPage() {
         {info && <Notice kind="info">{info}</Notice>}
         <DataTable data={items.data ?? []} columns={itemCols} getRowId={(i) => String(i.id)} />
       </Card>)}
-    <Dialog open={open} onOpenChange={setOpen} title={t('nomenclators.new')}>
+    </>)}
+    <Panel open={open} onOpenChange={setOpen} notice={error && <Notice kind="error">{error}</Notice>} title={t('nomenclators.new')}>
       <Form onSubmit={() => create.mutate()}>
         <TextField label={t('common.code')} value={form.code} onChange={(v) => setForm({ ...form, code: v })} required />
         <TextField label={t('common.name')} value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
         <SelectField label={t('nomenclators.structure')} value={form.structure} onChange={(v) => setForm({ ...form, structure: v })} options={[{ value: 'LINEAR', label: t('nomenclators.LINEAR') }, { value: 'TREE', label: t('nomenclators.TREE') }]} />
         <FormFooter onCancel={() => setOpen(false)} />
       </Form>
-    </Dialog>
-    <Dialog open={itemOpen} onOpenChange={setItemOpen} title={t('nomenclators.newItem')}>
+    </Panel>
+    <Panel open={itemOpen} onOpenChange={setItemOpen} notice={error && <Notice kind="error">{error}</Notice>} title={t('nomenclators.newItem')}>
       <Form onSubmit={() => addItem.mutate()}>
         <TextField label={t('common.code')} value={item.code} onChange={(v) => setItem({ ...item, code: v })} required />
         <TextField label={t('common.name')} value={item.name} onChange={(v) => setItem({ ...item, name: v })} required />
         {selected?.structure === 'TREE' && <SelectField label={t('entities.parent')} value={item.parentId} onChange={(v) => setItem({ ...item, parentId: v })} placeholder={t('entities.root')} options={(items.data ?? []).map((i) => ({ value: String(i.id), label: i.name }))} />}
         <FormFooter onCancel={() => setItemOpen(false)} />
       </Form>
-    </Dialog>
+    </Panel>
   </>)
 }

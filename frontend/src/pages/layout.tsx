@@ -3,7 +3,7 @@ import { Bell, Building2, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { TourDialog } from '@/components/tour-dialog'
+import { TourPanel } from '@/components/tour-dialog'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { applyTheme, currentTheme, type Theme } from '@/lib/theme'
@@ -100,6 +100,7 @@ export default function Layout() {
             {current && current.to !== '/' && <><ChevronRight size={12} /><span className="font-medium text-foreground">{current.label}</span></>}
             {!current && loc.pathname.startsWith('/entry') && <><ChevronRight size={12} /><Link to="/" className="hover:text-foreground">{t('nav.inbox')}</Link><ChevronRight size={12} /><span className="font-medium text-foreground">{t('entry.title')}</span></>}
           </nav>
+          {tour && tourOpen && <TourPanel key={loc.pathname} tour={tour} onClose={() => setTourOpen(false)} />}
           <Outlet />
         </main>
       </div>
@@ -108,7 +109,6 @@ export default function Layout() {
         <span>© {START_YEAR === year ? year : `${START_YEAR}–${year}`} {t('app.name')}</span>
         <button disabled={!tour} onClick={() => setTourOpen(true)} title={tour ? t('nav.help') : t('nav.noTour')}
           className="flex items-center gap-1 font-semibold uppercase tracking-wider enabled:hover:text-shell-foreground disabled:opacity-60"><CircleHelp size={14} />{t('nav.help')}</button>
-        {tour && <TourDialog key={loc.pathname} open={tourOpen} onOpenChange={setTourOpen} tour={tour} />}
       </footer>
     </div>
   )

@@ -9,7 +9,7 @@ import { SelectField, TextField } from '@/components/fields'
 import { Form, FormFooter } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { PageTitle } from '@/components/ui/card'
-import { Dialog } from '@/components/ui/dialog'
+import { Panel } from '@/components/ui/panel'
 import { api, type StatModel } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 
@@ -32,10 +32,13 @@ export default function ModelsPage() {
     { header: t('models.shape'), accessorFn: (m) => t(`models.shape${m.shape}`) },
     { id: 'open', header: '', enableSorting: false, cell: ({ row }) => <Button asChild size="sm" variant="outline"><Link to={`/models/${row.original.id}`}>{t('common.edit')}</Link></Button> },
   ]
+  const panelOpen = open
   return (<>
+    {!panelOpen && (<>
     <PageTitle count={data.length} actions={<Button onClick={() => setOpen(true)}><Plus size={14} />{t('common.add')}</Button>}>{t('models.title')}</PageTitle>
     <DataTable data={data} columns={cols} getRowId={(m) => String(m.id)} />
-    <Dialog open={open} onOpenChange={setOpen} title={t('models.new')}>
+    </>)}
+    <Panel open={open} onOpenChange={setOpen} title={t('models.new')}>
       <Form onSubmit={() => create.mutate()}>
         <TextField label={t('common.code')} value={form.code} onChange={(v) => setForm({ ...form, code: v })} required error={error} />
         <TextField label={t('common.name')} value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
@@ -43,6 +46,6 @@ export default function ModelsPage() {
         <SelectField label={t('models.shape')} value={form.shape} onChange={(v) => setForm({ ...form, shape: v })} options={[{ value: 'GRID', label: t('models.shapeGRID') }, { value: 'RECORDS', label: t('models.shapeRECORDS') }]} />
         <FormFooter onCancel={() => setOpen(false)} />
       </Form>
-    </Dialog>
+    </Panel>
   </>)
 }

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { PageTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
-import { Dialog } from '@/components/ui/dialog'
+import { Panel } from '@/components/ui/panel'
 import { api, type Entity, type Role } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/errors'
@@ -63,14 +63,17 @@ export default function UsersPage() {
   const setScope = (i: number, patch: Partial<Scope>) => form && setForm({ ...form, scopes: form.scopes.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const needsScopes = form && form.role !== 'ADMIN' && form.role !== 'SUPERADMIN'
 
+  const panelOpen = !!form || tenantOpen
   return (<>
+    {!panelOpen && (<>
     <PageTitle count={users.data?.length} actions={<>
       {superadmin && <Button variant="outline" onClick={() => setTenantOpen(true)}><Plus size={14} />{t('users.newTenant')}</Button>}
       <Button onClick={() => setForm(EMPTY)}><Plus size={14} />{t('common.add')}</Button></>}>{t('users.title')}</PageTitle>
     {error && <Notice kind="error">{error}</Notice>}
     <DataTable data={users.data ?? []} columns={cols} getRowId={(u) => String(u.id)} />
 
-    <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)} title={form?.id ? t('users.edit') : t('users.new')}>
+    </>)}
+    <Panel open={!!form} onOpenChange={(o) => !o && setForm(null)} notice={error && <Notice kind="error">{error}</Notice>} title={form?.id ? t('users.edit') : t('users.new')}>
       {form && <Form onSubmit={() => save.mutate(form)}>
         <TextField label={t('users.username')} value={form.username} onChange={(v) => setForm({ ...form, username: v })} required disabled={!!form.id} />
         <TextField label={t('common.name')} value={form.displayName} onChange={(v) => setForm({ ...form, displayName: v })} required />
@@ -92,8 +95,8 @@ export default function UsersPage() {
         </div>}
         <FormFooter onCancel={() => setForm(null)} />
       </Form>}
-    </Dialog>
-    <Dialog open={tenantOpen} onOpenChange={setTenantOpen} title={t('users.newTenant')}>
+    </Panel>
+    <Panel open={tenantOpen} onOpenChange={setTenantOpen} notice={error && <Notice kind="error">{error}</Notice>} title={t('users.newTenant')}>
       <Form onSubmit={() => createTenant.mutate()}>
         <TextField label={t('common.code')} value={tenant.code} onChange={(v) => setTenant({ ...tenant, code: v })} required hint="a-z, 0-9, -" />
         <TextField label={t('common.name')} value={tenant.name} onChange={(v) => setTenant({ ...tenant, name: v })} required />
@@ -101,6 +104,6 @@ export default function UsersPage() {
         <TextField label={t('users.password')} type="password" value={tenant.adminPassword} onChange={(v) => setTenant({ ...tenant, adminPassword: v })} required hint={t('users.passwordHint')} />
         <FormFooter onCancel={() => setTenantOpen(false)} />
       </Form>
-    </Dialog>
+    </Panel>
   </>)
 }
