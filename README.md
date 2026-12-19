@@ -49,3 +49,7 @@ More guided tours, column resizing, more frontend tests.
 ## License
 
 [MIT](LICENSE)
+
+## End-to-end tests
+
+`e2e/` has a Playwright test of the main flow (a reporter fills and submits, the parent sees the consolidation). With the API on :8080 and the frontend on :5173, run `npm install && npx playwright install chromium && npm test` inside `e2e/`. The same job runs in CI.
