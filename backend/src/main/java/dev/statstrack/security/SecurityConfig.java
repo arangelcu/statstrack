@@ -1,6 +1,11 @@
 package dev.statstrack.security;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.config.Customizer;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -33,7 +38,7 @@ public class SecurityConfig {
             return role == null ? List.<GrantedAuthority>of()
                 : List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_" + role));
         });
-        http.csrf(c -> c.disable())
+        http.cors(Customizer.withDefaults()).csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
@@ -43,5 +48,17 @@ public class SecurityConfig {
             .oauth2ResourceServer(o -> o.jwt(j -> j.decoder(jwt.decoder()).jwtAuthenticationConverter(conv)))
             .addFilterAfter(new TenantFilter(), BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(@Value("${statstrack.cors.allowed-origins:http://localhost:5173}") List<String> origins) {
+        CorsConfiguration c = new CorsConfiguration();
+        c.setAllowedOriginPatterns(origins);
+        c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        c.setAllowedHeaders(List.of("*"));
+        c.setExposedHeaders(List.of("Content-Disposition"));
+        UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();
+        src.registerCorsConfiguration("/api/**", c);
+        return src;
     }
 }

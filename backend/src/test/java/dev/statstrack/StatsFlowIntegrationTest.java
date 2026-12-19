@@ -54,6 +54,11 @@ class StatsFlowIntegrationTest {
             .andExpect(jsonPath("$.values.MILK_L.REAL").value(1400.0))
             .andExpect(jsonPath("$.values.MILK_L.PCT").value(closeTo(93.3333, 0.001)));
 
+        // consolidated Excel export
+        byte[] xlsx = mvc.perform(get("/api/stats/export").param("periodId", periodId).param("entityId", rootId).header("Authorization", corp))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        org.junit.jupiter.api.Assertions.assertTrue(xlsx.length > 1000 && xlsx[0] == 'P' && xlsx[1] == 'K');
+
         // corp approves the north submission; north cannot approve its own
         String sub = num(json(north, "/api/stats/entry?periodId=" + periodId + "&entityId=" + northId), "submissionId");
         mvc.perform(post("/api/stats/submissions/" + sub + "/approve").header("Authorization", north)).andExpect(status().isForbidden());

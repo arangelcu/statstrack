@@ -3,6 +3,9 @@ package dev.statstrack.stats;
 import dev.statstrack.stats.StatsService.*;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -52,5 +55,15 @@ public class StatsController {
     @GetMapping("/summary")
     public Grid summary(@AuthenticationPrincipal Jwt t, @RequestParam Long periodId, @RequestParam Long entityId) {
         return service.summary(uid(t), periodId, entityId);
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt t, @RequestParam Long periodId, @RequestParam Long entityId) {
+        Grid g = service.summary(uid(t), periodId, entityId);
+        byte[] xlsx = ExcelExporter.export("Summary", g);
+        return ResponseEntity.ok()
+            .header("Content-Disposition", ContentDisposition.attachment().filename("statstrack-" + periodId + "-" + entityId + ".xlsx").build().toString())
+            .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .body(xlsx);
     }
 }

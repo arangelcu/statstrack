@@ -13,3 +13,5 @@ statstrack:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     access-minutes: 30
+  cors.allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  seed.enabled: ${SEED_ENABLED:true}
