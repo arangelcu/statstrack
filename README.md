@@ -8,7 +8,7 @@ Configurable statistical models, filled in by the leaves of an organization tree
 
 | Module | Highlights |
 | --- | --- |
-| Security | Tenant-aware JWT login, roles (`SUPERADMIN`, `ADMIN`, `REPORTER`, `VIEWER`), **per-entity access scopes** (fills data / reviews and approves / read only, optionally with descendants), user administration page, tenant creation for superadmins |
+| Security | Tenant-aware JWT login, roles (`SUPERADMIN`, `ADMIN`, `DESIGNER` who builds and publishes models without being an admin, `REPORTER`, `VIEWER`), **per-entity access scopes** (fills data / reviews and approves / read only, optionally with descendants), user administration page, own profile (name, language, password), tenant creation for superadmins |
 | Nomenclators | Linear lists and trees (code, name, order, path), **bulk import from Excel** (code, name, parent code; children may come before parents) |
 | Entities | Organization tree with types; branches can be moved (materialized paths are rewritten) |
 | Configuration | Versioned models (draft → published), indicator/category designer, **generate the indicator rows from a nomenclator** keeping its hierarchy, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods (opened by hand or generated for a date range) |

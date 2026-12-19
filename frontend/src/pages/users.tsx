@@ -21,7 +21,7 @@ interface AdminUser { id: number; username: string; displayName: string; email: 
 interface UserForm { id: number | null; username: string; displayName: string; email: string; role: Role; password: string; active: boolean; scopes: Scope[] }
 
 const EMPTY: UserForm = { id: null, username: '', displayName: '', email: '', role: 'REPORTER', password: '', active: true, scopes: [] }
-const ROLES: Role[] = ['ADMIN', 'REPORTER', 'VIEWER']
+const ROLES: Role[] = ['ADMIN', 'DESIGNER', 'REPORTER', 'VIEWER']
 const SCOPE_ROLES: ScopeRole[] = ['REPORTER', 'REVIEWER', 'VIEWER']
 
 export default function UsersPage() {
@@ -78,7 +78,7 @@ export default function UsersPage() {
         <TextField label={t('users.username')} value={form.username} onChange={(v) => setForm({ ...form, username: v })} required disabled={!!form.id} />
         <TextField label={t('common.name')} value={form.displayName} onChange={(v) => setForm({ ...form, displayName: v })} required />
         <TextField label={t('users.email')} value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
-        <SelectField label={t('users.role')} value={form.role} onChange={(v) => setForm({ ...form, role: v as Role })} options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))} />
+        <SelectField label={t('users.role')} hint={form.role === 'DESIGNER' ? t('users.designerHint') : undefined} value={form.role} onChange={(v) => setForm({ ...form, role: v as Role })} options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))} />
         <TextField label={t('users.password')} type="password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} required={!form.id} hint={form.id ? t('users.passwordKeep') : t('users.passwordHint')} />
         <Switch checked={form.active} onChange={(v) => setForm({ ...form, active: v })} label={form.active ? t('status.active') : t('status.inactive')} />
         {needsScopes && <div className="flex flex-col gap-2">

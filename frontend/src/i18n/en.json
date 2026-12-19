@@ -20,7 +20,8 @@
     "help": "Help",
     "noTour": "This screen has no guided tour yet",
     "theme": "Switch light or dark theme",
-    "userMenu": "User menu"
+    "userMenu": "User menu",
+    "profile": "My profile"
   },
   "login": {
     "title": "Sign in",
@@ -188,7 +189,8 @@
     "import.empty": "The file has no data",
     "import.missingColumns": "Required columns are missing (code, name)",
     "import.badNumber": "A value is not a number",
-    "import.gridOnly": "Only grid models can be imported into"
+    "import.gridOnly": "Only grid models can be imported into",
+    "password.wrong": "The current password is wrong"
   },
   "records": {
     "add": "Add record",
@@ -212,13 +214,15 @@
     "entity": "Entity",
     "scopeRole": "Permission",
     "descendants": "With descendants",
-    "adminUsername": "Admin username"
+    "adminUsername": "Admin username",
+    "designerHint": "A designer creates, publishes and assigns models; their per-entity access decides whether they also fill in or review data."
   },
   "roles": {
     "SUPERADMIN": "Superadmin",
     "ADMIN": "Administrator",
     "REPORTER": "Reporter",
-    "VIEWER": "Viewer"
+    "VIEWER": "Viewer",
+    "DESIGNER": "Model designer"
   },
   "scopeRoles": {
     "REPORTER": "Fills data",
@@ -357,5 +361,13 @@
         "body": "Value changes show before and after; filter by user on top."
       }
     }
+  },
+  "profile": {
+    "title": "My profile",
+    "language": "Language",
+    "password": "Password",
+    "current": "Current password",
+    "new": "New password",
+    "saved": "Profile saved"
   }
 }

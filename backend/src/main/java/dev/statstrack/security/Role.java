@@ -1,3 +1,4 @@
 package dev.statstrack.security;
 
-public enum Role { SUPERADMIN, ADMIN, REPORTER, VIEWER }
+/** DESIGNER builds and publishes statistical models (and assigns them) without being an administrator. */
+public enum Role { SUPERADMIN, ADMIN, DESIGNER, REPORTER, VIEWER }

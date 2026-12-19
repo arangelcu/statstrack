@@ -64,7 +64,7 @@ export const api = {
   },
 }
 
-export type Role = 'SUPERADMIN' | 'ADMIN' | 'REPORTER' | 'VIEWER'
+export type Role = 'SUPERADMIN' | 'ADMIN' | 'DESIGNER' | 'REPORTER' | 'VIEWER'
 export interface UserInfo { id: number; tenant: string; username: string; displayName: string; role: Role; locale: string }
 export interface Entity { id: number; typeId: number; parentId: number | null; code: string; name: string; path: string; level: number; active: boolean }
 export interface EntityType { id: number; code: string; name: string }

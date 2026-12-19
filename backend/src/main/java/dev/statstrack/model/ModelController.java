@@ -31,7 +31,7 @@ public class ModelController {
     public record GenerateForm(@NotNull LocalDate from, @NotNull LocalDate to, Integer dueDays) {}
     public record PeriodForm(@NotBlank String label, LocalDate startDate, LocalDate endDate, LocalDate dueDate) {}
 
-    private static final String WRITE = "hasAnyRole('ADMIN','SUPERADMIN')";
+    private static final String WRITE = "hasAnyRole('ADMIN','SUPERADMIN','DESIGNER')";
     private final Models models; private final ModelService service;
     private final Assignments assignments; private final Periods periods;
 

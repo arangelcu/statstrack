@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, SlidersHorizontal, Users } from 'lucide-react'
+import { Building2, ChevronDown, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, UserRound, SlidersHorizontal, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -25,12 +25,13 @@ export default function Layout() {
   if (loading) return <p className="p-6">{t('common.loading')}</p>
   if (!user) return <Navigate to="/login" replace />
   const admin = user.role === 'ADMIN' || user.role === 'SUPERADMIN'
+  const designer = admin || user.role === 'DESIGNER'
   const links = [
     { to: '/', icon: Inbox, label: t('nav.inbox'), show: true, end: true },
     { to: '/summary', icon: Sigma, label: t('nav.summary'), show: true },
     { to: '/entities', icon: Building2, label: t('nav.entities'), show: true },
     { to: '/nomenclators', icon: BookOpen, label: t('nav.nomenclators'), show: true },
-    { to: '/models', icon: SlidersHorizontal, label: t('nav.models'), show: admin },
+    { to: '/models', icon: SlidersHorizontal, label: t('nav.models'), show: designer },
     { to: '/users', icon: Users, label: t('nav.users'), show: admin },
     { to: '/audit', icon: History, label: t('nav.audit'), show: admin },
   ].filter((l) => l.show)
@@ -72,6 +73,7 @@ export default function Layout() {
             <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
             <div role="menu" className="absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-lg border border-border bg-card text-sm text-foreground shadow-lg">
               <div className="border-b border-border px-3 py-2"><p className="font-semibold">{user.displayName}</p><p className="text-xs text-muted-foreground">{user.username} · {user.role} · {user.tenant}</p></div>
+              <Link role="menuitem" to="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 font-semibold uppercase tracking-wider hover:bg-muted"><UserRound size={14} />{t('nav.profile')}</Link>
               <button role="menuitem" onClick={() => { setMenuOpen(false); logout() }} className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold uppercase tracking-wider text-destructive hover:bg-muted"><LogOut size={14} />{t('nav.logout')}</button>
             </div>
           </>)}

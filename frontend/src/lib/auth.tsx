@@ -7,6 +7,7 @@ interface AuthState {
   loading: boolean
   login: (tenant: string, username: string, password: string) => Promise<void>
   logout: () => void
+  updateUser: (u: UserInfo) => void
 }
 
 const Ctx = createContext<AuthState>(null!)
@@ -32,5 +33,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   const logout = () => { tokenStore.clear(); setUser(null) }
 
-  return <Ctx.Provider value={{ user, loading, login, logout }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, loading, login, logout, updateUser: adopt }}>{children}</Ctx.Provider>
 }

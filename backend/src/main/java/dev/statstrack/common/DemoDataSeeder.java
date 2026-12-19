@@ -75,6 +75,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             root.setPath("/" + root.getId() + "/");
             OrgEntity north = child(farm, root, "NORTH", "North Farm");
             OrgEntity south = child(farm, root, "SOUTH", "South Farm");
+            users.save(new AppUser("designer", encoder.encode(demoPassword), "Model designer", Role.DESIGNER));
             user("corp", "Corporate analyst", root.getId());
             user("north", "North farm reporter", north.getId());
             user("south", "South farm reporter", south.getId());

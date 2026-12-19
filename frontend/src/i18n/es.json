@@ -20,7 +20,8 @@
     "help": "Ayuda",
     "noTour": "Esta pantalla no tiene guía todavía",
     "theme": "Cambiar tema claro u oscuro",
-    "userMenu": "Menú de usuario"
+    "userMenu": "Menú de usuario",
+    "profile": "Mi perfil"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -188,7 +189,8 @@
     "import.empty": "El archivo no tiene datos",
     "import.missingColumns": "Faltan columnas obligatorias (código, nombre)",
     "import.badNumber": "Hay un valor que no es un número",
-    "import.gridOnly": "Solo los modelos de tipo cuadrícula admiten importar"
+    "import.gridOnly": "Solo los modelos de tipo cuadrícula admiten importar",
+    "password.wrong": "La contraseña actual no es correcta"
   },
   "records": {
     "add": "Añadir registro",
@@ -212,13 +214,15 @@
     "entity": "Entidad",
     "scopeRole": "Permiso",
     "descendants": "Con descendientes",
-    "adminUsername": "Usuario administrador"
+    "adminUsername": "Usuario administrador",
+    "designerHint": "Un diseñador crea, publica y asigna modelos; sus accesos por entidad definen si además llena o revisa datos."
   },
   "roles": {
     "SUPERADMIN": "Superadministrador",
     "ADMIN": "Administrador",
     "REPORTER": "Reportero",
-    "VIEWER": "Lector"
+    "VIEWER": "Lector",
+    "DESIGNER": "Diseñador de modelos"
   },
   "scopeRoles": {
     "REPORTER": "Llena datos",
@@ -357,5 +361,13 @@
         "body": "Los cambios de valores muestran el antes y el después; filtra por usuario arriba."
       }
     }
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "language": "Idioma",
+    "password": "Contraseña",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "saved": "Perfil guardado"
   }
 }
