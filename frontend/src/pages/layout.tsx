@@ -1,8 +1,10 @@
-import { Building2, ChevronDown, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, UserRound, SlidersHorizontal, Users } from 'lucide-react'
+import { Bell, Building2, ChevronDown, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, UserRound, SlidersHorizontal, Users } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { TourPanel } from '@/components/tour-dialog'
+import { api, type InboxItem } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { applyTheme, currentTheme, type Theme } from '@/lib/theme'
 import { TOURS } from '@/lib/tours'
@@ -20,6 +22,8 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('menu') === 'collapsed')
   const [query, setQuery] = useState('')
   const [theme, setTheme] = useState<Theme>(currentTheme)
+  const { data: inbox = [] } = useQuery({ queryKey: ['inbox'], queryFn: () => api.get<InboxItem[]>('/api/stats/inbox'), refetchInterval: 120_000 })
+  const overdueCount = inbox.filter((i) => i.overdue).length
   const [tourOpen, setTourOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   if (loading) return <p className="p-6">{t('common.loading')}</p>
@@ -60,6 +64,12 @@ export default function Layout() {
             </ul>
           )}
         </div>
+        {overdueCount > 0 && (
+          <Link to="/" aria-label={t('nav.alerts')} title={`${t('nav.alerts')}: ${overdueCount}`} className="relative rounded p-1.5 hover:bg-shell-hover">
+            <Bell size={16} />
+            <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] leading-4 text-white">{overdueCount}</span>
+          </Link>
+        )}
         <button aria-label={t('nav.theme')} title={t('nav.theme')} onClick={switchTheme} className="rounded p-1.5 hover:bg-shell-hover">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
         <button aria-label={t('nav.language')} title={t('nav.language')} onClick={() => i18n.changeLanguage(i18n.language === 'es' ? 'en' : 'es')}
           className="flex items-center gap-1 rounded p-1.5 text-xs font-semibold hover:bg-shell-hover"><Languages size={16} />{i18n.language === 'es' ? 'EN' : 'ES'}</button>

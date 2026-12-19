@@ -21,7 +21,8 @@
     "noTour": "This screen has no guided tour yet",
     "theme": "Switch light or dark theme",
     "userMenu": "User menu",
-    "profile": "My profile"
+    "profile": "My profile",
+    "alerts": "Overdue reports"
   },
   "login": {
     "title": "Sign in",
@@ -73,7 +74,10 @@
   "inbox": {
     "title": "My pending models",
     "fill": "Fill in",
-    "empty": "You have no assigned models in open periods."
+    "empty": "You have no assigned models in open periods.",
+    "due": "Due",
+    "overdue": "overdue",
+    "overdueNotice": "You have {{count}} overdue report(s) not yet submitted."
   },
   "entry": {
     "title": "Data entry",

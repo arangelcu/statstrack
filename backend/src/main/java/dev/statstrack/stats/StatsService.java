@@ -33,7 +33,8 @@ public class StatsService {
                        String shape, List<RecordRow> records, Map<String, BigDecimal> recordTotals) {}
     public record CellInput(Long rowId, Long columnId, BigDecimal value) {}
     public record InboxItem(Long modelId, String modelCode, String modelName, Long periodId, String periodLabel,
-                            Long entityId, String entityName, SubmissionStatus status) {}
+                            Long entityId, String entityName, SubmissionStatus status,
+                            java.time.LocalDate endDate, boolean overdue) {}
 
     private final Models models; private final Periods periods; private final Submissions submissions; private final Cells cells;
     private final Rows rows; private final Columns columns; private final Assignments assignments;
@@ -254,6 +255,12 @@ public class StatsService {
         return entry(uid, s.getPeriodId(), s.getEntityId());
     }
 
+    /** A period is overdue once its end date has passed and the entity has not submitted (or was sent back). */
+    static boolean isOverdue(Period p, SubmissionStatus st) {
+        if (p.getEndDate() == null || !p.getEndDate().isBefore(java.time.LocalDate.now())) return false;
+        return st == null || st == SubmissionStatus.DRAFT || st == SubmissionStatus.RETURNED;
+    }
+
     @Transactional(readOnly = true)
     public List<InboxItem> inbox(Long uid) {
         AppUser u = user(uid);
@@ -264,7 +271,8 @@ public class StatsService {
                 for (OrgEntity e : entities.findAllByOrderByPath()) {
                     if (!canFill(u, e) || !isAssigned(m.getId(), e)) continue;
                     SubmissionStatus st = submissions.findByPeriodIdAndEntityId(p.getId(), e.getId()).map(Submission::getStatus).orElse(null);
-                    out.add(new InboxItem(m.getId(), m.getCode(), m.getName(), p.getId(), p.getLabel(), e.getId(), e.getName(), st));
+                    out.add(new InboxItem(m.getId(), m.getCode(), m.getName(), p.getId(), p.getLabel(), e.getId(), e.getName(), st,
+                            p.getEndDate(), isOverdue(p, st)));
                 }
             }
         }

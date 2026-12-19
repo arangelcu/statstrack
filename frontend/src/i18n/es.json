@@ -21,7 +21,8 @@
     "noTour": "Esta pantalla no tiene guía todavía",
     "theme": "Cambiar tema claro u oscuro",
     "userMenu": "Menú de usuario",
-    "profile": "Mi perfil"
+    "profile": "Mi perfil",
+    "alerts": "Informes vencidos"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -73,7 +74,10 @@
   "inbox": {
     "title": "Mis modelos pendientes",
     "fill": "Llenar",
-    "empty": "No tienes modelos asignados en períodos abiertos."
+    "empty": "No tienes modelos asignados en períodos abiertos.",
+    "due": "Vence",
+    "overdue": "vencido",
+    "overdueNotice": "Tienes {{count}} informe(s) vencido(s) sin enviar."
   },
   "entry": {
     "title": "Llenado",

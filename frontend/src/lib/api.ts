@@ -82,4 +82,4 @@ export interface Grid {
   shape: 'GRID' | 'RECORDS'; records: RecordRow[] | null; recordTotals: Record<string, number> | null
 }
 export interface RecordRow { id: number | null; values: Record<string, string> }
-export interface InboxItem { modelId: number; modelCode: string; modelName: string; periodId: number; periodLabel: string; entityId: number; entityName: string; status: SubmissionStatus | null }
+export interface InboxItem { modelId: number; modelCode: string; modelName: string; periodId: number; periodLabel: string; entityId: number; entityName: string; status: SubmissionStatus | null; endDate: string | null; overdue: boolean }
