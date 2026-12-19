@@ -38,7 +38,6 @@ services:
   - type: web
     name: statstrack-web
     runtime: static
-    region: oregon
     branch: main
     rootDir: frontend
     buildCommand: npm ci && npm run build
