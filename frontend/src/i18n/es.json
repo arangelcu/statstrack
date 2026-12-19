@@ -9,7 +9,8 @@
     "entities": "Entidades",
     "nomenclators": "Nomencladores",
     "models": "Modelos",
-    "logout": "Salir"
+    "logout": "Salir",
+    "users": "Usuarios"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -39,7 +40,9 @@
     "entity": "Entidad",
     "unit": "Unidad",
     "status": "Estado",
-    "select": "Seleccionar…"
+    "select": "Seleccionar…",
+    "yes": "Sí",
+    "no": "No"
   },
   "status": {
     "none": "Sin iniciar",
@@ -159,11 +162,43 @@
     "record.value.invalid": "Un valor no coincide con el tipo de su campo",
     "records.noRows": "Un modelo de registros no tiene indicadores",
     "records.noFormulas": "Un modelo de registros no admite fórmulas ni acumulados",
-    "records.notRecordModel": "El modelo no es de registros"
+    "records.notRecordModel": "El modelo no es de registros",
+    "user.passwordRequired": "La contraseña es obligatoria",
+    "user.self": "No puedes desactivarte ni cambiar tu propio rol"
   },
   "records": {
     "add": "Añadir registro",
     "empty": "Sin registros",
     "count": "Registros"
+  },
+  "users": {
+    "title": "Usuarios y accesos",
+    "new": "Nuevo usuario",
+    "edit": "Editar usuario",
+    "newTenant": "Nuevo tenant",
+    "username": "Usuario",
+    "role": "Rol",
+    "scopes": "Accesos por entidad",
+    "active": "Activo",
+    "email": "Correo",
+    "password": "Contraseña",
+    "passwordHint": "Mínimo 8 caracteres",
+    "passwordKeep": "Déjala vacía para no cambiarla",
+    "addScope": "Añadir acceso",
+    "entity": "Entidad",
+    "scopeRole": "Permiso",
+    "descendants": "Con descendientes",
+    "adminUsername": "Usuario administrador"
+  },
+  "roles": {
+    "SUPERADMIN": "Superadministrador",
+    "ADMIN": "Administrador",
+    "REPORTER": "Reportero",
+    "VIEWER": "Lector"
+  },
+  "scopeRoles": {
+    "REPORTER": "Llena datos",
+    "REVIEWER": "Revisa y aprueba",
+    "VIEWER": "Solo lectura"
   }
 }

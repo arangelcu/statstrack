@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 public class DemoDataSeeder implements ApplicationRunner {
     private final TenantRepository tenants;
     private final AppUserRepository users;
+    private final UserScopeRepository scopes;
     private final PasswordEncoder encoder;
     private final boolean enabled;
     private final String adminPassword;
@@ -34,14 +35,14 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final boolean resetData;
 
-    public DemoDataSeeder(TenantRepository tenants, AppUserRepository users, PasswordEncoder encoder,
+    public DemoDataSeeder(TenantRepository tenants, AppUserRepository users, UserScopeRepository scopes, PasswordEncoder encoder,
                           EntityTypeRepository types, OrgEntityRepository entities, Models models,
                           ModelService modelService, Assignments assignments, Periods periods, JdbcTemplate jdbc,
                           @Value("${statstrack.seed.reset:false}") boolean resetData,
                           @Value("${statstrack.seed.enabled:true}") boolean enabled,
                           @Value("${statstrack.seed.admin-password:admin123}") String adminPassword,
                           @Value("${statstrack.seed.demo-password:admin123}") String demoPassword) {
-        this.tenants = tenants; this.users = users; this.encoder = encoder;
+        this.tenants = tenants; this.users = users; this.scopes = scopes; this.encoder = encoder;
         this.enabled = enabled; this.adminPassword = adminPassword; this.demoPassword = demoPassword;
         this.types = types; this.entities = entities; this.models = models;
         this.modelService = modelService; this.assignments = assignments; this.periods = periods;
@@ -123,7 +124,9 @@ public class DemoDataSeeder implements ApplicationRunner {
     private void user(String username, String display, Long entityId) {
         AppUser u = new AppUser(username, encoder.encode(demoPassword), display, Role.REPORTER);
         u.setEntityId(entityId);
-        users.save(u);
+        u = users.save(u);
+        scopes.save(new UserScope(u.getId(), entityId, ScopeRole.REPORTER, false));
+        scopes.save(new UserScope(u.getId(), entityId, ScopeRole.REVIEWER, true));
     }
 
     private boolean seed(String code, String name, String user, Role role, String display) {

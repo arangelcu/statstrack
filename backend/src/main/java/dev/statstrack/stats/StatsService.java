@@ -7,6 +7,9 @@ import dev.statstrack.organization.OrgEntity;
 import dev.statstrack.organization.OrgEntityRepository;
 import dev.statstrack.security.AppUser;
 import dev.statstrack.security.AppUserRepository;
+import dev.statstrack.security.ScopeRole;
+import dev.statstrack.security.UserScope;
+import dev.statstrack.security.UserScopeRepository;
 import dev.statstrack.security.Role;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -35,12 +38,12 @@ public class StatsService {
     private final Models models; private final Periods periods; private final Submissions submissions; private final Cells cells;
     private final Rows rows; private final Columns columns; private final Assignments assignments;
     private final Records records; private final RecordValues recordValues;
-    private final OrgEntityRepository entities; private final AppUserRepository users; private final ModelService modelService;
+    private final OrgEntityRepository entities; private final AppUserRepository users; private final UserScopeRepository scopes; private final ModelService modelService;
 
     public StatsService(Models models, Periods periods, Submissions submissions, Cells cells, Rows rows, Columns columns,
-                        Assignments assignments, Records records, RecordValues recordValues, OrgEntityRepository entities, AppUserRepository users, ModelService modelService) {
+                        Assignments assignments, Records records, RecordValues recordValues, OrgEntityRepository entities, AppUserRepository users, UserScopeRepository scopes, ModelService modelService) {
         this.models = models; this.periods = periods; this.submissions = submissions; this.cells = cells; this.rows = rows;
-        this.columns = columns; this.assignments = assignments; this.records = records; this.recordValues = recordValues; this.entities = entities; this.users = users; this.modelService = modelService;
+        this.columns = columns; this.assignments = assignments; this.records = records; this.recordValues = recordValues; this.entities = entities; this.users = users; this.scopes = scopes; this.modelService = modelService;
     }
 
     // ---- access ---------------------------------------------------------------------------------------------
@@ -50,20 +53,29 @@ public class StatsService {
 
     private OrgEntity entity(Long id) { return entities.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "entity.notFound")); }
 
+    /** A scope covers the entity itself and, when flagged, everything below it. */
+    private boolean covers(UserScope sc, OrgEntity e) {
+        if (sc.getEntityId().equals(e.getId())) return true;
+        return sc.isIncludeDescendants() && e.getPath().startsWith(entity(sc.getEntityId()).getPath());
+    }
+    private boolean anyScope(AppUser u, OrgEntity e, java.util.function.Predicate<UserScope> filter) {
+        return scopes.findByUserId(u.getId()).stream().filter(filter).anyMatch(sc -> covers(sc, e));
+    }
     private boolean canRead(AppUser u, OrgEntity e) {
-        if (isAdmin(u) || u.getEntityId() == null) return true;
-        return e.getPath().startsWith(entity(u.getEntityId()).getPath());
+        if (isAdmin(u)) return true;
+        List<UserScope> mine = scopes.findByUserId(u.getId());
+        if (mine.isEmpty()) return u.getRole() == Role.VIEWER; // an unscoped viewer reads the whole tenant
+        return mine.stream().anyMatch(sc -> covers(sc, e));
     }
     private boolean canFill(AppUser u, OrgEntity e) {
         if (isAdmin(u)) return true;
-        return u.getRole() == Role.REPORTER && Objects.equals(u.getEntityId(), e.getId());
+        return anyScope(u, e, sc -> sc.getScopeRole() == ScopeRole.REPORTER);
     }
-    /** Approving is for admins and for reporters whose entity is a strict ancestor of the submitting entity. */
+    /** Approving is for admins and for reviewers whose scope entity is a strict ancestor of the submitting entity. */
     private boolean canReview(AppUser u, OrgEntity e) {
         if (isAdmin(u)) return true;
-        if (u.getRole() != Role.REPORTER || u.getEntityId() == null) return false;
-        OrgEntity mine = entity(u.getEntityId());
-        return !mine.getId().equals(e.getId()) && e.getPath().startsWith(mine.getPath());
+        return scopes.findByUserId(u.getId()).stream().anyMatch(sc -> sc.getScopeRole() == ScopeRole.REVIEWER
+            && !sc.getEntityId().equals(e.getId()) && covers(sc, e));
     }
 
     private boolean isAssigned(Long modelId, OrgEntity e) {
@@ -177,7 +189,6 @@ public class StatsService {
                 if (p.getStatus() != PeriodStatus.OPEN) continue;
                 for (OrgEntity e : entities.findAllByOrderByPath()) {
                     if (!canFill(u, e) || !isAssigned(m.getId(), e)) continue;
-                    if (!isAdmin(u) && !Objects.equals(u.getEntityId(), e.getId())) continue;
                     SubmissionStatus st = submissions.findByPeriodIdAndEntityId(p.getId(), e.getId()).map(Submission::getStatus).orElse(null);
                     out.add(new InboxItem(m.getId(), m.getCode(), m.getName(), p.getId(), p.getLabel(), e.getId(), e.getName(), st));
                 }
@@ -194,7 +205,7 @@ public class StatsService {
         AppUser u = user(uid);
         Period p = period(periodId);
         OrgEntity root = entity(entityId);
-        if (!canRead(u, u.getEntityId() == null ? root : root)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (!canRead(u, root)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         ModelVersion v = modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished"));
         ModelService.Structure target = modelService.structure(v);
         Set<Long> subtree = entities.findByPathStartingWithOrderByPath(root.getPath()).stream().map(OrgEntity::getId).collect(Collectors.toSet());

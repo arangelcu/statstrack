@@ -9,7 +9,8 @@
     "entities": "Entities",
     "nomenclators": "Nomenclators",
     "models": "Models",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "users": "Users"
   },
   "login": {
     "title": "Sign in",
@@ -39,7 +40,9 @@
     "entity": "Entity",
     "unit": "Unit",
     "status": "Status",
-    "select": "Select…"
+    "select": "Select…",
+    "yes": "Yes",
+    "no": "No"
   },
   "status": {
     "none": "Not started",
@@ -159,11 +162,43 @@
     "record.value.invalid": "A value does not match its field type",
     "records.noRows": "A record model has no indicator rows",
     "records.noFormulas": "A record model has no formulas or accumulations",
-    "records.notRecordModel": "The model is not a record model"
+    "records.notRecordModel": "The model is not a record model",
+    "user.passwordRequired": "Password is required",
+    "user.self": "You cannot deactivate yourself or change your own role"
   },
   "records": {
     "add": "Add record",
     "empty": "No records",
     "count": "Records"
+  },
+  "users": {
+    "title": "Users and access",
+    "new": "New user",
+    "edit": "Edit user",
+    "newTenant": "New tenant",
+    "username": "Username",
+    "role": "Role",
+    "scopes": "Access per entity",
+    "active": "Active",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters",
+    "passwordKeep": "Leave empty to keep it",
+    "addScope": "Add access",
+    "entity": "Entity",
+    "scopeRole": "Permission",
+    "descendants": "With descendants",
+    "adminUsername": "Admin username"
+  },
+  "roles": {
+    "SUPERADMIN": "Superadmin",
+    "ADMIN": "Administrator",
+    "REPORTER": "Reporter",
+    "VIEWER": "Viewer"
+  },
+  "scopeRoles": {
+    "REPORTER": "Fills data",
+    "REVIEWER": "Reviews and approves",
+    "VIEWER": "Read only"
   }
 }

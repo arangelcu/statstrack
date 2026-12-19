@@ -1,4 +1,4 @@
-import { Building2, BookOpen, Inbox, LogOut, Sigma, SlidersHorizontal } from 'lucide-react'
+import { Building2, BookOpen, Inbox, LogOut, Sigma, SlidersHorizontal, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Navigate, Outlet } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,7 @@ export default function Layout() {
     { to: '/entities', icon: Building2, label: t('nav.entities'), show: true },
     { to: '/nomenclators', icon: BookOpen, label: t('nav.nomenclators'), show: true },
     { to: '/models', icon: SlidersHorizontal, label: t('nav.models'), show: admin },
+    { to: '/users', icon: Users, label: t('nav.users'), show: admin },
   ]
   return (
     <div className="grid min-h-screen grid-cols-[14rem_1fr]">
