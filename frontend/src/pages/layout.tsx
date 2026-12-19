@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Building2, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, SlidersHorizontal, Users } from 'lucide-react'
+import { Bell, Building2, Moon, Sun, BookOpen, ChevronRight, CircleHelp, History, Inbox, Languages, LogOut, Menu, Search, Sigma, SlidersHorizontal, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { TourDialog } from '@/components/tour-dialog'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
+import { applyTheme, currentTheme, type Theme } from '@/lib/theme'
+import { TOURS } from '@/lib/tours'
 import { cn } from '@/lib/utils'
 
 const START_YEAR = 2026
@@ -17,6 +20,8 @@ export default function Layout() {
   const loc = useLocation()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('menu') === 'collapsed')
   const [query, setQuery] = useState('')
+  const [theme, setTheme] = useState<Theme>(currentTheme)
+  const [tourOpen, setTourOpen] = useState(false)
   const pending = useQuery({ queryKey: ['inbox-count'], enabled: !!user, refetchInterval: 60_000,
     queryFn: () => api.get<{ status: string | null }[]>('/api/stats/inbox') })
   if (loading) return <p className="p-6">{t('common.loading')}</p>
@@ -36,6 +41,8 @@ export default function Layout() {
   const matches = query.trim() ? links.filter((l) => l.label.toLowerCase().includes(query.trim().toLowerCase())) : []
   const todo = pending.data?.filter((i) => i.status === null || i.status === 'DRAFT' || i.status === 'RETURNED').length ?? 0
   const year = new Date().getFullYear()
+  const tour = TOURS[loc.pathname]
+  const switchTheme = () => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(next); setTheme(next) }
   const current = links.find((l) => (l.end ? loc.pathname === l.to : loc.pathname.startsWith(l.to)))
 
   return (
@@ -59,6 +66,7 @@ export default function Layout() {
           <Bell size={18} />
           {todo > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{todo}</span>}
         </Link>
+        <button aria-label={t('nav.theme')} title={t('nav.theme')} onClick={switchTheme} className="rounded p-1.5 hover:bg-shell-hover">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
         <button aria-label={t('nav.language')} title={t('nav.language')} onClick={() => i18n.changeLanguage(i18n.language === 'es' ? 'en' : 'es')}
           className="flex items-center gap-1 rounded p-1.5 text-xs font-semibold hover:bg-shell-hover"><Languages size={16} />{i18n.language === 'es' ? 'EN' : 'ES'}</button>
       </header>
@@ -98,7 +106,9 @@ export default function Layout() {
 
       <footer className="flex h-10 items-center justify-between bg-shell px-4 text-xs text-shell-muted">
         <span>© {START_YEAR === year ? year : `${START_YEAR}–${year}`} {t('app.name')}</span>
-        <button disabled title={t('nav.noTour')} className="flex items-center gap-1 font-semibold uppercase tracking-wider opacity-60"><CircleHelp size={14} />{t('nav.help')}</button>
+        <button disabled={!tour} onClick={() => setTourOpen(true)} title={tour ? t('nav.help') : t('nav.noTour')}
+          className="flex items-center gap-1 font-semibold uppercase tracking-wider enabled:hover:text-shell-foreground disabled:opacity-60"><CircleHelp size={14} />{t('nav.help')}</button>
+        {tour && <TourDialog key={loc.pathname} open={tourOpen} onOpenChange={setTourOpen} tour={tour} />}
       </footer>
     </div>
   )

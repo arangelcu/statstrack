@@ -37,6 +37,14 @@
   --color-border: #3a3f48;
   --color-primary: #6f93ee;
   --color-primary-foreground: #0d1117;
+  --color-success: #7fd085;
+  --color-warning: #f0b84a;
+  --color-destructive: #f07378;
+  --color-info: #5fc3df;
+  --color-success-soft: #1d3322;
+  --color-warning-soft: #3a2d12;
+  --color-destructive-soft: #3b1c1e;
+  --color-info-soft: #14323b;
   --color-shell: #101215;
   --color-shell-hover: #1c1f24;
 }

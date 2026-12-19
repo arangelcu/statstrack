@@ -18,7 +18,8 @@
     "pending": "{{count}} pendientes",
     "language": "Cambiar idioma",
     "help": "Ayuda",
-    "noTour": "Esta pantalla no tiene guía todavía"
+    "noTour": "Esta pantalla no tiene guía todavía",
+    "theme": "Cambiar tema claro u oscuro"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -85,7 +86,9 @@
   "summary": {
     "title": "Resumen consolidado",
     "contributors": "{{count}} entidades aportan datos",
-    "choose": "Elige modelo, período y entidad."
+    "choose": "Elige modelo, período y entidad.",
+    "month": "Mes",
+    "monthlyHint": "Los días del mes se suman según la regla de agregación de cada indicador y las fórmulas se recalculan sobre ese total."
   },
   "entities": {
     "title": "Entidades",
@@ -254,5 +257,80 @@
     "Q": "Trimestral",
     "A": "Anual",
     "E": "Por evento (sin calendario)"
+  },
+  "tour": {
+    "step": "Paso {{n}} de {{total}}",
+    "close": "Cerrar",
+    "inbox": {
+      "title": "Mis modelos",
+      "s0": {
+        "title": "Qué ves aquí",
+        "body": "Los modelos con período abierto que tu entidad debe llenar."
+      },
+      "s1": {
+        "title": "Llenar",
+        "body": "Pulsa LLENAR para abrir la cuadrícula; guarda tus cambios y luego envíalos."
+      },
+      "s2": {
+        "title": "Pendientes",
+        "body": "La campana de arriba cuenta lo que aún está sin enviar o devuelto."
+      }
+    },
+    "summary": {
+      "title": "Resumen consolidado",
+      "s0": {
+        "title": "Elige qué consolidar",
+        "body": "Selecciona modelo, período y la entidad raíz de la rama."
+      },
+      "s1": {
+        "title": "Qué suma",
+        "body": "Solo cuentan los envíos enviados o aprobados de esa rama."
+      },
+      "s2": {
+        "title": "Modelos diarios",
+        "body": "En modelos diarios o semanales eliges un mes y los días se combinan con la regla de cada indicador."
+      }
+    },
+    "entities": {
+      "title": "Entidades",
+      "s0": {
+        "title": "Árbol de entidades",
+        "body": "La sangría muestra la jerarquía; cada entidad tiene un tipo."
+      },
+      "s1": {
+        "title": "Añadir",
+        "body": "Crea tipos y entidades; el padre define dónde queda en el árbol."
+      }
+    },
+    "models": {
+      "title": "Modelos",
+      "s0": {
+        "title": "Diseñar",
+        "body": "Abre un modelo para definir indicadores, columnas y fórmulas."
+      },
+      "s1": {
+        "title": "Publicar",
+        "body": "Un modelo en borrador se publica para poder asignarlo y abrir períodos."
+      },
+      "s2": {
+        "title": "Asignar y abrir períodos",
+        "body": "Asígnalo a una entidad (con o sin descendientes) y genera o abre sus períodos."
+      }
+    },
+    "users": {
+      "title": "Usuarios y accesos",
+      "s0": {
+        "title": "Usuarios",
+        "body": "Crea usuarios y elige su rol general."
+      },
+      "s1": {
+        "title": "Accesos por entidad",
+        "body": "Cada acceso dice qué puede hacer en una entidad: llenar, revisar o solo leer."
+      },
+      "s2": {
+        "title": "Con descendientes",
+        "body": "Marca la casilla para que el acceso cubra toda la rama."
+      }
+    }
   }
 }

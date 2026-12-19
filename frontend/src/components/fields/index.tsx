@@ -22,6 +22,12 @@ export function DateField({ label, error, hint, className, onChange, value, ...r
   </Field>
 }
 
+export function MonthField({ label, error, hint, className, onChange, value, ...rest }: Base & { value: string; onChange: (v: string) => void }) {
+  return <Field label={label} error={error} hint={hint} className={className} required={rest.required} empty={value === ''} floatAlways>
+    {(id) => <Input id={id} type="month" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />}
+  </Field>
+}
+
 export interface Option { value: string; label: string }
 
 /** Native select styled like the other inputs: simple, accessible and testable. */

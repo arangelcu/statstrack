@@ -18,7 +18,8 @@
     "pending": "{{count}} pending",
     "language": "Switch language",
     "help": "Help",
-    "noTour": "This screen has no guided tour yet"
+    "noTour": "This screen has no guided tour yet",
+    "theme": "Switch light or dark theme"
   },
   "login": {
     "title": "Sign in",
@@ -85,7 +86,9 @@
   "summary": {
     "title": "Consolidated summary",
     "contributors": "{{count}} entities contribute data",
-    "choose": "Pick a model, period and entity."
+    "choose": "Pick a model, period and entity.",
+    "month": "Month",
+    "monthlyHint": "The days of the month are combined with each indicator's aggregation rule and formulas are recalculated on that total."
   },
   "entities": {
     "title": "Entities",
@@ -254,5 +257,80 @@
     "Q": "Quarterly",
     "A": "Annual",
     "E": "Event (no calendar)"
+  },
+  "tour": {
+    "step": "Step {{n}} of {{total}}",
+    "close": "Close",
+    "inbox": {
+      "title": "My models",
+      "s0": {
+        "title": "What you see",
+        "body": "Models with an open period that your entity has to fill in."
+      },
+      "s1": {
+        "title": "Fill in",
+        "body": "Press FILL to open the grid; save your changes and then submit them."
+      },
+      "s2": {
+        "title": "Pending",
+        "body": "The bell on top counts what is still unsent or returned."
+      }
+    },
+    "summary": {
+      "title": "Consolidated summary",
+      "s0": {
+        "title": "Choose what to consolidate",
+        "body": "Pick a model, a period and the root entity of the branch."
+      },
+      "s1": {
+        "title": "What is added up",
+        "body": "Only submitted or approved entries of that branch count."
+      },
+      "s2": {
+        "title": "Daily models",
+        "body": "For daily or weekly models you pick a month and the days are combined with each indicator's rule."
+      }
+    },
+    "entities": {
+      "title": "Entities",
+      "s0": {
+        "title": "Entity tree",
+        "body": "Indentation shows the hierarchy; every entity has a type."
+      },
+      "s1": {
+        "title": "Add",
+        "body": "Create types and entities; the parent decides where it sits in the tree."
+      }
+    },
+    "models": {
+      "title": "Models",
+      "s0": {
+        "title": "Design",
+        "body": "Open a model to define indicators, columns and formulas."
+      },
+      "s1": {
+        "title": "Publish",
+        "body": "A draft model is published so it can be assigned and get periods."
+      },
+      "s2": {
+        "title": "Assign and open periods",
+        "body": "Assign it to an entity (with or without descendants) and generate or open its periods."
+      }
+    },
+    "users": {
+      "title": "Users and access",
+      "s0": {
+        "title": "Users",
+        "body": "Create users and choose their general role."
+      },
+      "s1": {
+        "title": "Access per entity",
+        "body": "Each access says what they may do in an entity: fill in, review or read only."
+      },
+      "s2": {
+        "title": "With descendants",
+        "body": "Tick the box so the access covers the whole branch."
+      }
+    }
   }
 }
