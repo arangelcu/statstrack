@@ -12,6 +12,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -30,10 +31,13 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ModelService modelService;
     private final Assignments assignments;
     private final Periods periods;
+    private final JdbcTemplate jdbc;
+    private final boolean resetData;
 
     public DemoDataSeeder(TenantRepository tenants, AppUserRepository users, PasswordEncoder encoder,
                           EntityTypeRepository types, OrgEntityRepository entities, Models models,
-                          ModelService modelService, Assignments assignments, Periods periods,
+                          ModelService modelService, Assignments assignments, Periods periods, JdbcTemplate jdbc,
+                          @Value("${statstrack.seed.reset:false}") boolean resetData,
                           @Value("${statstrack.seed.enabled:true}") boolean enabled,
                           @Value("${statstrack.seed.admin-password:admin123}") String adminPassword,
                           @Value("${statstrack.seed.demo-password:admin123}") String demoPassword) {
@@ -41,13 +45,23 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.enabled = enabled; this.adminPassword = adminPassword; this.demoPassword = demoPassword;
         this.types = types; this.entities = entities; this.models = models;
         this.modelService = modelService; this.assignments = assignments; this.periods = periods;
+        this.jdbc = jdbc; this.resetData = resetData;
     }
 
     @Override
     public void run(ApplicationArguments args) {
         if (!enabled) return;
+        if (resetData) resetAllData();
         seed("system", "Platform", "superadmin", Role.SUPERADMIN, "Super Admin");
         if (seed("demo", "Demo organization", "admin", Role.ADMIN, "Demo Admin")) seedDemoTenant();
+    }
+
+    /** One-off (SEED_RESET=true): empties every table except Flyway's history so the seed rebuilds the demo (PostgreSQL only). */
+    private void resetAllData() {
+        List<String> tables = jdbc.queryForList(
+            "select tablename from pg_tables where schemaname = current_schema() and tablename not like 'flyway%'", String.class);
+        if (!tables.isEmpty())
+            jdbc.execute("truncate table " + String.join(", ", tables.stream().map(t -> "\"" + t + "\"").toList()) + " restart identity cascade");
     }
 
     /** A small dairy corporation: root -> two farms, one monthly production model, an open period, one reporter each. */
