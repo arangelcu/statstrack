@@ -291,6 +291,52 @@ public class StatsService {
         return new Grid(p.getModelId(), p.getId(), entityId, null, null, null, false, rowInfos(target), colInfos(target), values, subs.size(), "GRID", null, null);
     }
 
+    /**
+     * Rolls the periods that start inside a month (typically daily ones) into one grid: every typed column is
+     * combined across periods with the row's aggregation rule, then formulas are recomputed on the rolled-up
+     * values; accumulated columns keep the value of the month's last period.
+     */
+    @Transactional(readOnly = true)
+    public Grid monthlySummary(Long uid, Long modelId, String month, Long entityId) {
+        AppUser u = user(uid);
+        OrgEntity root = entity(entityId);
+        if (!canRead(u, root)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        java.time.YearMonth ym;
+        try { ym = java.time.YearMonth.parse(month); } catch (java.time.format.DateTimeParseException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "month.invalid"); }
+        if (models.findById(modelId).map(m -> m.getShape() == Shape.RECORDS).orElse(true)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "month.gridOnly");
+        ModelVersion v = modelService.published(modelId).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished"));
+        ModelService.Structure target = modelService.structure(v);
+        Set<Long> subtree = entities.findByPathStartingWithOrderByPath(root.getPath()).stream().map(OrgEntity::getId).collect(Collectors.toSet());
+        List<Period> inMonth = periods.findByModelIdOrderByStartDateDesc(modelId).stream()
+            .filter(q -> !q.getStartDate().isBefore(ym.atDay(1)) && !q.getStartDate().isAfter(ym.atEndOfMonth()))
+            .sorted(Comparator.comparing(Period::getStartDate)).toList();
+        Map<String, Map<String, List<BigDecimal>>> parts = new LinkedHashMap<>();
+        Map<String, Map<String, BigDecimal>> last = new HashMap<>();
+        int contributors = 0;
+        for (Period q : inMonth) {
+            Calc calc = calculate(q, subtree, EnumSet.of(SubmissionStatus.SUBMITTED, SubmissionStatus.APPROVED), false, target);
+            contributors += calc.submissions().size();
+            calc.values().forEach((row, cols) -> cols.forEach((col, val) -> {
+                parts.computeIfAbsent(row, k -> new LinkedHashMap<>()).computeIfAbsent(col, k -> new ArrayList<>()).add(val);
+                last.computeIfAbsent(row, k -> new HashMap<>()).put(col, val);
+            }));
+        }
+        Map<String, Map<String, BigDecimal>> values = new LinkedHashMap<>();
+        for (ModelRow r : target.rows()) {
+            Map<String, BigDecimal> out = values.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>());
+            for (ModelColumn c : target.columns()) {
+                if (c.getFormula() != null) continue;
+                List<BigDecimal> xs = parts.getOrDefault(r.getCode(), Map.of()).get(c.getCode());
+                if (xs == null || xs.isEmpty()) continue;
+                BigDecimal val = c.getAccumulateOf() != null ? last.get(r.getCode()).get(c.getCode())
+                    : r.getAggregation() == Aggregation.NONE ? xs.get(xs.size() - 1) : aggregate(r.getAggregation(), xs);
+                if (val != null) out.put(c.getCode(), val);
+            }
+        }
+        applyFormulas(values, target);
+        return new Grid(modelId, null, entityId, null, null, null, false, rowInfos(target), colInfos(target), values, contributors, "GRID", null, null);
+    }
+
     static BigDecimal aggregate(Aggregation a, List<BigDecimal> xs) {
         if (xs == null || xs.isEmpty() || a == Aggregation.NONE) return null;
         return switch (a) {

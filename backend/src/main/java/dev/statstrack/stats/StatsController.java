@@ -64,6 +64,11 @@ public class StatsController {
         return service.transition(uid(t), id, "return", f == null ? null : f.comment());
     }
 
+    @GetMapping("/monthly-summary")
+    public Grid monthly(@AuthenticationPrincipal Jwt t, @RequestParam Long modelId, @RequestParam String month, @RequestParam Long entityId) {
+        return service.monthlySummary(uid(t), modelId, month, entityId);
+    }
+
     @GetMapping("/summary")
     public Grid summary(@AuthenticationPrincipal Jwt t, @RequestParam Long periodId, @RequestParam Long entityId) {
         return service.summary(uid(t), periodId, entityId);
