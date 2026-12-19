@@ -1,6 +1,6 @@
 import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
-  type ColumnDef, type SortingState,
+  type ColumnDef, type ColumnSizingState, type SortingState,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
@@ -28,10 +28,12 @@ const PAGE_SIZES = [10, 25, 50, 100]
 export function DataTable<T>({ data, columns, getRowId, emptyLabel, className, paginate = true }: Props<T>) {
   const { t } = useTranslation()
   const [sorting, setSorting] = useState<SortingState>([])
+  const [sizing, setSizing] = useState<ColumnSizingState>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 })
   const table = useReactTable({
     data, columns, getRowId,
-    state: paginate ? { sorting, pagination } : { sorting },
+    state: paginate ? { sorting, pagination, columnSizing: sizing } : { sorting, columnSizing: sizing },
+    enableColumnResizing: true, columnResizeMode: 'onChange', onColumnSizingChange: setSizing, defaultColumn: { minSize: 60 },
     onSortingChange: setSorting, onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
     ...(paginate ? { getPaginationRowModel: getPaginationRowModel() } : {}),
@@ -45,12 +47,17 @@ export function DataTable<T>({ data, columns, getRowId, emptyLabel, className, p
             {table.getHeaderGroups().map((g) => (
               <tr key={g.id}>
                 {g.headers.map((h) => (
-                  <th key={h.id} className="px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground" onClick={h.column.getToggleSortingHandler()}
-                      style={{ cursor: h.column.getCanSort() ? 'pointer' : 'default' }}>
+                  <th key={h.id} className="relative px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground" onClick={h.column.getToggleSortingHandler()}
+                      style={{ cursor: h.column.getCanSort() ? 'pointer' : 'default', ...(sizing[h.column.id] ? { width: h.getSize(), minWidth: h.getSize() } : {}) }}>
                     <span className="inline-flex items-center gap-1">
                       {flexRender(h.column.columnDef.header, h.getContext())}
                       {{ asc: <ArrowUp size={12} />, desc: <ArrowDown size={12} /> }[h.column.getIsSorted() as string] ?? null}
                     </span>
+                    {h.column.getCanResize() && h.column.columnDef.header !== '' && (
+                      <div role="separator" aria-orientation="vertical" onClick={(e) => e.stopPropagation()}
+                        onMouseDown={h.getResizeHandler()} onTouchStart={h.getResizeHandler()}
+                        className={cn('absolute right-0 top-1/4 h-1/2 w-1 cursor-col-resize select-none rounded bg-border hover:bg-primary', h.column.getIsResizing() && 'bg-primary')} />
+                    )}
                   </th>
                 ))}
               </tr>

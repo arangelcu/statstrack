@@ -334,6 +334,28 @@
         "title": "Con descendientes",
         "body": "Marca la casilla para que el acceso cubra toda la rama."
       }
+    },
+    "nomenclators": {
+      "title": "Nomencladores",
+      "s0": {
+        "title": "Listas y árboles",
+        "body": "Un nomenclador es una lista (o árbol) de valores reutilizables; elige uno para ver sus elementos."
+      },
+      "s1": {
+        "title": "Importar",
+        "body": "Con IMPORTAR EXCEL cargas código, nombre y código del padre de una vez."
+      }
+    },
+    "audit": {
+      "title": "Historial",
+      "s0": {
+        "title": "Qué se registra",
+        "body": "Cada cambio exitoso queda con quién lo hizo y cuándo."
+      },
+      "s1": {
+        "title": "Celdas",
+        "body": "Los cambios de valores muestran el antes y el después; filtra por usuario arriba."
+      }
     }
   }
 }

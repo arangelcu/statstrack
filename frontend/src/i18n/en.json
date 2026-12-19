@@ -334,6 +334,28 @@
         "title": "With descendants",
         "body": "Tick the box so the access covers the whole branch."
       }
+    },
+    "nomenclators": {
+      "title": "Nomenclators",
+      "s0": {
+        "title": "Lists and trees",
+        "body": "A nomenclator is a list (or tree) of reusable values; pick one to see its items."
+      },
+      "s1": {
+        "title": "Import",
+        "body": "IMPORT EXCEL loads code, name and parent code in one go."
+      }
+    },
+    "audit": {
+      "title": "History",
+      "s0": {
+        "title": "What is recorded",
+        "body": "Every successful change is stored with who made it and when."
+      },
+      "s1": {
+        "title": "Cells",
+        "body": "Value changes show before and after; filter by user on top."
+      }
     }
   }
 }
