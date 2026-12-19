@@ -59,6 +59,23 @@ class StatsFlowIntegrationTest {
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         org.junit.jupiter.api.Assertions.assertTrue(xlsx.length > 1000 && xlsx[0] == 'P' && xlsx[1] == 'K');
 
+        // year-to-date columns: open the next month, north reports 100 real / 1000 plan; YTD adds the previous month
+        String modelId = num(json(admin, "/api/models"), "id");
+        mvc.perform(post("/api/models/" + modelId + "/periods").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"label\":\"2026-12\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}")).andExpect(status().isCreated());
+        String decPeriod = json(admin, "/api/models/" + modelId + "/periods").replaceAll(".*?\"id\":(\\d+),[^}]*\"label\":\"2026-12\".*", "$1");
+        fill(north, decPeriod, northId, 1000, 100, 30);
+        mvc.perform(get("/api/stats/entry").param("periodId", decPeriod).param("entityId", northId).header("Authorization", north))
+            .andExpect(jsonPath("$.values.MILK_L.REAL_YTD").value(900.0))      // 800 (Nov) + 100 (Dec)
+            .andExpect(jsonPath("$.values.MILK_L.PLAN_YTD").value(2000.0))
+            .andExpect(jsonPath("$.values.MILK_L.PCT_YTD").value(45.0));
+        // November is unaffected by the later month
+        mvc.perform(get("/api/stats/entry").param("periodId", periodId).param("entityId", northId).header("Authorization", north))
+            .andExpect(jsonPath("$.values.MILK_L.REAL_YTD").value(800.0));
+        // the corporation's consolidated YTD adds both farms across both months
+        mvc.perform(get("/api/stats/summary").param("periodId", decPeriod).param("entityId", rootId).header("Authorization", corp))
+            .andExpect(jsonPath("$.values.MILK_L.REAL_YTD").value(1500.0));    // 800 + 600 (Nov) + 100 (Dec north only)
+
         // corp approves the north submission; north cannot approve its own
         String sub = num(json(north, "/api/stats/entry?periodId=" + periodId + "&entityId=" + northId), "submissionId");
         mvc.perform(post("/api/stats/submissions/" + sub + "/approve").header("Authorization", north)).andExpect(status().isForbidden());

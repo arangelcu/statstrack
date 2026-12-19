@@ -14,4 +14,7 @@ public class ModelColumn {
     private String name;
     @Column(name = "sort_order") private int sortOrder;
     private String formula;
+    /** If set, the cell is the running total of column {@code accumulateOf} over earlier periods (same year when scope is YEAR). */
+    @Column(name = "accumulate_of") private String accumulateOf;
+    @Column(name = "accumulate_scope") private String accumulateScope;
 }

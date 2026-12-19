@@ -69,8 +69,12 @@ public class DemoDataSeeder implements ApplicationRunner {
                 new RowSpec("MILK_L", "Milk produced", "L", null, Aggregation.SUM),
                 new RowSpec("COWS", "Cows in production", "heads", null, Aggregation.SUM),
                 new RowSpec("PRICE", "Average sale price", "USD/L", null, Aggregation.AVG)),
-                List.of(new ColumnSpec("PLAN", "Plan", null), new ColumnSpec("REAL", "Real", null),
-                        new ColumnSpec("PCT", "% compliance", "[REAL] / [PLAN] * 100")));
+                List.of(new ColumnSpec("PLAN", "Plan", null, null, null), new ColumnSpec("REAL", "Real", null, null, null),
+                        new ColumnSpec("PCT", "% compliance", "[REAL] / [PLAN] * 100", null, null),
+                        new ColumnSpec("REAL_YTD", "Real YTD", null, "REAL", "YEAR"),
+                        new ColumnSpec("PLAN_YTD", "Plan YTD", null, "PLAN", "YEAR"),
+                        new ColumnSpec("PCT_YTD", "% YTD", "[REAL_YTD] / [PLAN_YTD] * 100", null, null),
+                        new ColumnSpec("REAL_LY", "Real same month last year", null, "REAL", "PREV_YEAR")));
             modelService.publish(m.getId());
             assignments.save(new Assignment(m.getId(), root.getId(), AssignMode.DESCENDANTS));
             Period p = new Period();

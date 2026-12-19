@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ModelService {
     public record RowSpec(String code, String name, String unit, String parentCode, Aggregation aggregation) {}
-    public record ColumnSpec(String code, String name, String formula) {}
+    public record ColumnSpec(String code, String name, String formula, String accumulateOf, String accumulateScope) {}
     public record Structure(ModelVersion version, List<ModelRow> rows, List<ModelColumn> columns) {}
 
     private final Models models; private final Versions versions; private final Rows rows; private final Columns columns;
@@ -80,6 +80,10 @@ public class ModelService {
             ModelColumn mc = new ModelColumn();
             mc.setVersionId(draft.getId()); mc.setCode(c.code()); mc.setName(c.name());
             mc.setFormula(c.formula() == null || c.formula().isBlank() ? null : c.formula());
+            if (c.accumulateOf() != null && !c.accumulateOf().isBlank()) {
+                mc.setAccumulateOf(c.accumulateOf());
+                mc.setAccumulateScope(java.util.Set.of("ALL", "PREV_YEAR").contains(c.accumulateScope()) ? c.accumulateScope() : "YEAR");
+            }
             mc.setSortOrder(order++);
             columns.save(mc);
         }
@@ -102,6 +106,14 @@ public class ModelService {
         if (cs.stream().map(ColumnSpec::code).distinct().count() != cs.size()) throw bad("column.code.duplicate");
         Set<String> codes = cs.stream().map(ColumnSpec::code).collect(Collectors.toSet());
         for (ColumnSpec c : cs) {
+            boolean acc = c.accumulateOf() != null && !c.accumulateOf().isBlank();
+            if (acc) {
+                if (c.formula() != null && !c.formula().isBlank()) throw bad("column.formulaAndAccumulate");
+                if (!codes.contains(c.accumulateOf()) || c.accumulateOf().equals(c.code())) throw bad("column.accumulate.invalid");
+                boolean srcIsAcc = cs.stream().anyMatch(x -> x.code().equals(c.accumulateOf()) && x.accumulateOf() != null && !x.accumulateOf().isBlank());
+                if (srcIsAcc) throw bad("column.accumulate.invalid");
+                continue;
+            }
             if (c.formula() == null || c.formula().isBlank()) continue;
             try { FormulaEvaluator.validate(c.formula(), codes); }
             catch (IllegalArgumentException e) { throw bad("formula.invalid: " + e.getMessage()); }

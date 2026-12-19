@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class StatsService {
     public record RowInfo(Long id, Long parentId, String code, String name, String unit, int level) {}
-    public record ColInfo(Long id, String code, String name, String formula) {}
+    public record ColInfo(Long id, String code, String name, String formula, String accumulateOf) {}
     public record Grid(Long modelId, Long periodId, Long entityId, Long submissionId, SubmissionStatus status, String comment,
                        boolean editable, List<RowInfo> rows, List<ColInfo> columns,
                        Map<String, Map<String, BigDecimal>> values, int contributors) {}
@@ -83,9 +83,8 @@ public class StatsService {
         ModelVersion v = sub.map(s -> version(s.getVersionId()))
             .orElseGet(() -> modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished")));
         ModelService.Structure st = modelService.structure(v);
-        Map<String, Map<String, BigDecimal>> values = new LinkedHashMap<>();
-        sub.ifPresent(s -> values.putAll(valuesOf(List.of(s.getId()), st)));
-        compute(values, st);
+        Calc calc = calculate(p, Set.of(entityId), EnumSet.allOf(SubmissionStatus.class), true, st);
+        Map<String, Map<String, BigDecimal>> values = calc.values();
         boolean editable = sub.isPresent() && canFill(u, e) && p.getStatus() == PeriodStatus.OPEN
             && (sub.get().getStatus() == SubmissionStatus.DRAFT || sub.get().getStatus() == SubmissionStatus.RETURNED);
         return new Grid(p.getModelId(), p.getId(), entityId, sub.map(Submission::getId).orElse(null),
@@ -128,7 +127,7 @@ public class StatsService {
         for (CellInput in : inputs) {
             ModelColumn col = cols.get(in.columnId());
             if (!rowIds.contains(in.rowId()) || col == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.invalid");
-            if (col.getFormula() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.computed");
+            if (col.getFormula() != null || col.getAccumulateOf() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.computed");
             CellValue cv = existing.get(in.rowId() + ":" + in.columnId());
             BigDecimal v = in.value() == null ? null : in.value().setScale(4, RoundingMode.HALF_UP);
             if (cv == null) cells.save(new CellValue(s.getId(), in.rowId(), in.columnId(), v));
@@ -192,31 +191,9 @@ public class StatsService {
         ModelVersion v = modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished"));
         ModelService.Structure target = modelService.structure(v);
         Set<Long> subtree = entities.findByPathStartingWithOrderByPath(root.getPath()).stream().map(OrgEntity::getId).collect(Collectors.toSet());
-        List<Submission> subs = submissions.findByPeriodId(periodId).stream()
-            .filter(s -> subtree.contains(s.getEntityId()))
-            .filter(s -> s.getStatus() == SubmissionStatus.SUBMITTED || s.getStatus() == SubmissionStatus.APPROVED).toList();
-
-        // collect values keyed by codes so submissions made on older versions still contribute
-        Map<Long, Map<Long, String>> rowCodes = new HashMap<>(), colCodes = new HashMap<>();
-        Map<String, List<BigDecimal>> collected = new HashMap<>();
-        Map<Long, Submission> byId = subs.stream().collect(Collectors.toMap(Submission::getId, s -> s));
-        for (CellValue c : cells.findBySubmissionIdIn(byId.keySet().isEmpty() ? List.of(-1L) : byId.keySet())) {
-            Long vid = byId.get(c.getSubmissionId()).getVersionId();
-            rowCodes.computeIfAbsent(vid, k -> rows.findByVersionIdOrderBySortOrder(k).stream().collect(Collectors.toMap(ModelRow::getId, ModelRow::getCode)));
-            colCodes.computeIfAbsent(vid, k -> columns.findByVersionIdOrderBySortOrder(k).stream().collect(Collectors.toMap(ModelColumn::getId, ModelColumn::getCode)));
-            if (c.getValue() == null) continue;
-            collected.computeIfAbsent(rowCodes.get(vid).get(c.getRowId()) + "|" + colCodes.get(vid).get(c.getColumnId()), k -> new ArrayList<>()).add(c.getValue());
-        }
-        Map<String, Map<String, BigDecimal>> values = new LinkedHashMap<>();
-        for (ModelRow r : target.rows()) {
-            for (ModelColumn c : target.columns()) {
-                if (c.getFormula() != null) continue;
-                List<BigDecimal> xs = collected.get(r.getCode() + "|" + c.getCode());
-                BigDecimal agg = aggregate(r.getAggregation(), xs);
-                if (agg != null) values.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>()).put(c.getCode(), agg);
-            }
-        }
-        compute(values, target);
+        Calc calc = calculate(p, subtree, EnumSet.of(SubmissionStatus.SUBMITTED, SubmissionStatus.APPROVED), false, target);
+        Map<String, Map<String, BigDecimal>> values = calc.values();
+        List<Submission> subs = calc.submissions();
         return new Grid(p.getModelId(), p.getId(), entityId, null, null, null, false, rowInfos(target), colInfos(target), values, subs.size());
     }
 
@@ -233,28 +210,89 @@ public class StatsService {
 
     // ---- helpers --------------------------------------------------------------------------------------------
 
-    private Map<String, Map<String, BigDecimal>> valuesOf(Collection<Long> submissionIds, ModelService.Structure st) {
-        Map<Long, String> rc = st.rows().stream().collect(Collectors.toMap(ModelRow::getId, ModelRow::getCode));
-        Map<Long, String> cc = st.columns().stream().collect(Collectors.toMap(ModelColumn::getId, ModelColumn::getCode));
-        Map<String, Map<String, BigDecimal>> out = new LinkedHashMap<>();
-        for (CellValue c : cells.findBySubmissionIdIn(submissionIds)) {
-            if (c.getValue() != null && rc.containsKey(c.getRowId()))
-                out.computeIfAbsent(rc.get(c.getRowId()), k -> new LinkedHashMap<>()).put(cc.get(c.getColumnId()), c.getValue());
+    private record Calc(Map<String, Map<String, BigDecimal>> values, List<Submission> submissions) {}
+
+    /**
+     * Values of one period over a set of entities: typed cells aggregated by each row's rule (or taken as is when
+     * {@code own}), then formula columns, then accumulated columns (running totals over earlier periods), then
+     * the formulas that depend on those running totals.
+     */
+    private Calc calculate(Period p, Set<Long> entityIds, Set<SubmissionStatus> statuses, boolean own, ModelService.Structure target) {
+        Map<String, Map<String, BigDecimal>> values = new LinkedHashMap<>();
+        List<Submission> subs = collect(p, entityIds, statuses, own, target, values);
+        applyFormulas(values, target);
+        boolean hasAccum = target.columns().stream().anyMatch(c -> c.getAccumulateOf() != null);
+        if (hasAccum) {
+            Map<String, List<Map<String, Map<String, BigDecimal>>>> perColumn = new HashMap<>();
+            for (Period q : periods.findByModelIdOrderByStartDateDesc(p.getModelId())) {
+                if (q.getStartDate().isAfter(p.getStartDate())) continue;
+                Map<String, Map<String, BigDecimal>> qv = new LinkedHashMap<>();
+                if (q.getId().equals(p.getId())) qv = values;
+                else { collect(q, entityIds, statuses, own, target, qv); applyFormulas(qv, target); }
+                for (ModelColumn c : target.columns()) {
+                    if (c.getAccumulateOf() == null) continue;
+                    if ("YEAR".equals(c.getAccumulateScope()) && q.getStartDate().getYear() != p.getStartDate().getYear()) continue;
+                    // PREV_YEAR is a comparative, not a running total: only the period one year earlier counts
+                    if ("PREV_YEAR".equals(c.getAccumulateScope()) && !q.getStartDate().equals(p.getStartDate().minusYears(1))) continue;
+                    perColumn.computeIfAbsent(c.getCode(), k -> new ArrayList<>()).add(qv);
+                }
+            }
+            for (ModelRow r : target.rows()) {
+                Map<String, BigDecimal> rowVals = values.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>());
+                for (ModelColumn c : target.columns()) {
+                    if (c.getAccumulateOf() == null) continue;
+                    BigDecimal sum = null;
+                    for (Map<String, Map<String, BigDecimal>> qv : perColumn.getOrDefault(c.getCode(), List.of())) {
+                        BigDecimal x = qv.getOrDefault(r.getCode(), Map.of()).get(c.getAccumulateOf());
+                        if (x != null) sum = sum == null ? x : sum.add(x);
+                    }
+                    if (sum != null) rowVals.put(c.getCode(), sum);
+                }
+            }
+            applyFormulas(values, target);
         }
-        return out;
+        values.values().removeIf(Map::isEmpty);
+        return new Calc(values, subs);
+    }
+
+    /** Aggregates the typed cells of the matching submissions into {@code out}, keyed by row/column code. */
+    private List<Submission> collect(Period p, Set<Long> entityIds, Set<SubmissionStatus> statuses, boolean own,
+                                     ModelService.Structure target, Map<String, Map<String, BigDecimal>> out) {
+        List<Submission> subs = submissions.findByPeriodId(p.getId()).stream()
+            .filter(s -> entityIds.contains(s.getEntityId()) && statuses.contains(s.getStatus())).toList();
+        Map<Long, Map<Long, String>> rowCodes = new HashMap<>(), colCodes = new HashMap<>();
+        Map<Long, Submission> byId = subs.stream().collect(Collectors.toMap(Submission::getId, s -> s));
+        Map<String, List<BigDecimal>> collected = new HashMap<>();
+        if (!byId.isEmpty()) {
+            for (CellValue c : cells.findBySubmissionIdIn(byId.keySet())) {
+                if (c.getValue() == null) continue;
+                Long vid = byId.get(c.getSubmissionId()).getVersionId();
+                rowCodes.computeIfAbsent(vid, k -> rows.findByVersionIdOrderBySortOrder(k).stream().collect(Collectors.toMap(ModelRow::getId, ModelRow::getCode)));
+                colCodes.computeIfAbsent(vid, k -> columns.findByVersionIdOrderBySortOrder(k).stream().collect(Collectors.toMap(ModelColumn::getId, ModelColumn::getCode)));
+                collected.computeIfAbsent(rowCodes.get(vid).get(c.getRowId()) + "|" + colCodes.get(vid).get(c.getColumnId()), k -> new ArrayList<>()).add(c.getValue());
+            }
+        }
+        for (ModelRow r : target.rows()) {
+            for (ModelColumn c : target.columns()) {
+                if (c.getFormula() != null || c.getAccumulateOf() != null) continue;
+                List<BigDecimal> xs = collected.get(r.getCode() + "|" + c.getCode());
+                BigDecimal v = own ? (xs == null || xs.isEmpty() ? null : xs.get(0)) : aggregate(r.getAggregation(), xs);
+                if (v != null) out.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>()).put(c.getCode(), v);
+            }
+        }
+        return subs;
     }
 
     /** Fills the formula columns of every row from the typed/aggregated ones. */
-    private void compute(Map<String, Map<String, BigDecimal>> values, ModelService.Structure st) {
+    private void applyFormulas(Map<String, Map<String, BigDecimal>> values, ModelService.Structure st) {
         for (ModelRow r : st.rows()) {
             Map<String, BigDecimal> rowVals = values.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>());
             for (ModelColumn c : st.columns()) {
                 if (c.getFormula() == null) continue;
                 BigDecimal v = FormulaEvaluator.evaluate(c.getFormula(), rowVals);
-                if (v != null) rowVals.put(c.getCode(), v);
+                if (v != null) rowVals.put(c.getCode(), v); else rowVals.remove(c.getCode());
             }
         }
-        values.values().removeIf(Map::isEmpty);
     }
 
     private List<RowInfo> rowInfos(ModelService.Structure st) {
@@ -265,7 +303,7 @@ public class StatsService {
         }).toList();
     }
     private List<ColInfo> colInfos(ModelService.Structure st) {
-        return st.columns().stream().map(c -> new ColInfo(c.getId(), c.getCode(), c.getName(), c.getFormula())).toList();
+        return st.columns().stream().map(c -> new ColInfo(c.getId(), c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf())).toList();
     }
     private Period period(Long id) { return periods.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "period.notFound")); }
     private Submission submission(Long id) { return submissions.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)); }

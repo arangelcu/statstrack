@@ -21,12 +21,13 @@ public class ModelController {
     public record ModelDto(Long id, String code, String name, Periodicity periodicity) {}
     public record ModelForm(@NotBlank String code, @NotBlank String name, @NotNull Periodicity periodicity) {}
     public record RowDto(Long id, Long parentId, String code, String name, String unit, Aggregation aggregation) {}
-    public record ColumnDto(Long id, String code, String name, String formula) {}
+    public record ColumnDto(Long id, String code, String name, String formula, String accumulateOf, String accumulateScope) {}
     public record StructureDto(Long versionId, int number, VersionStatus status, List<RowDto> rows, List<ColumnDto> columns) {}
     public record StructureForm(@NotNull List<RowSpec> rows, @NotNull List<ColumnSpec> columns) {}
     public record AssignmentDto(Long id, Long entityId, AssignMode mode) {}
     public record AssignmentForm(@NotNull Long entityId, @NotNull AssignMode mode) {}
     public record PeriodDto(Long id, Long modelId, String label, LocalDate startDate, LocalDate endDate, LocalDate dueDate, PeriodStatus status) {}
+    public record GenerateForm(@NotNull LocalDate from, @NotNull LocalDate to, Integer dueDays) {}
     public record PeriodForm(@NotBlank String label, @NotNull LocalDate startDate, @NotNull LocalDate endDate, LocalDate dueDate) {}
 
     private static final String WRITE = "hasAnyRole('ADMIN','SUPERADMIN')";
@@ -96,6 +97,22 @@ public class ModelController {
         return dto(periods.save(p));
     }
 
+    /** Creates every period of the model's periodicity between two dates (existing labels are skipped). */
+    @PostMapping("/{id}/periods/generate") @PreAuthorize(WRITE) @Transactional @ResponseStatus(HttpStatus.CREATED)
+    public List<PeriodDto> generatePeriods(@PathVariable Long id, @Valid @RequestBody GenerateForm f) {
+        StatModel m = service.model(id);
+        if (service.published(id).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished");
+        List<PeriodGenerator.Slot> slots;
+        try { slots = PeriodGenerator.generate(m.getPeriodicity(), f.from(), f.to()); }
+        catch (IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period.range.invalid"); }
+        return slots.stream().filter(sl -> !periods.existsByModelIdAndLabel(id, sl.label())).map(sl -> {
+            Period p = new Period();
+            p.setModelId(id); p.setLabel(sl.label()); p.setStartDate(sl.start()); p.setEndDate(sl.end());
+            if (f.dueDays() != null) p.setDueDate(sl.end().plusDays(f.dueDays()));
+            return dto(periods.save(p));
+        }).toList();
+    }
+
     @PutMapping("/periods/{periodId}/close") @PreAuthorize(WRITE) @Transactional
     public PeriodDto closePeriod(@PathVariable Long periodId) {
         Period p = periods.findById(periodId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -108,6 +125,6 @@ public class ModelController {
     private static StructureDto toDto(Structure s) {
         return new StructureDto(s.version().getId(), s.version().getNumber(), s.version().getStatus(),
             s.rows().stream().map(r -> new RowDto(r.getId(), r.getParentId(), r.getCode(), r.getName(), r.getUnit(), r.getAggregation())).toList(),
-            s.columns().stream().map(c -> new ColumnDto(c.getId(), c.getCode(), c.getName(), c.getFormula())).toList());
+            s.columns().stream().map(c -> new ColumnDto(c.getId(), c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf(), c.getAccumulateScope())).toList());
     }
 }
