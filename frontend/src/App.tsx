@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { AuthProvider } from '@/lib/auth'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from '@/lib/auth'
 import EntitiesPage from '@/pages/entities'
 import EntryPage from '@/pages/entry'
 import InboxPage from '@/pages/inbox'
@@ -15,6 +16,11 @@ import SummaryPage from '@/pages/summary'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
 
+function AdminOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return user && (user.role === 'ADMIN' || user.role === 'SUPERADMIN') ? <>{children}</> : <Navigate to="/" replace />
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -28,10 +34,10 @@ export default function App() {
               <Route path="summary" element={<SummaryPage />} />
               <Route path="entities" element={<EntitiesPage />} />
               <Route path="nomenclators" element={<NomenclatorsPage />} />
-              <Route path="users" element={<UsersPage />} />
-              <Route path="audit" element={<AuditPage />} />
-              <Route path="models" element={<ModelsPage />} />
-              <Route path="models/:id" element={<ModelDesigner />} />
+              <Route path="users" element={<AdminOnly><UsersPage /></AdminOnly>} />
+              <Route path="audit" element={<AdminOnly><AuditPage /></AdminOnly>} />
+              <Route path="models" element={<AdminOnly><ModelsPage /></AdminOnly>} />
+              <Route path="models/:id" element={<AdminOnly><ModelDesigner /></AdminOnly>} />
             </Route>
           </Routes>
         </BrowserRouter>
