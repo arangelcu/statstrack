@@ -1,7 +1,14 @@
 package dev.statstrack.common;
 
+import dev.statstrack.model.*;
+import dev.statstrack.model.Enums.*;
+import dev.statstrack.model.ModelService.*;
+import dev.statstrack.model.Repos.*;
+import dev.statstrack.organization.*;
 import dev.statstrack.security.*;
 import dev.statstrack.tenant.*;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -16,23 +23,78 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final boolean enabled;
     private final String adminPassword;
+    private final EntityTypeRepository types;
+    private final OrgEntityRepository entities;
+    private final Models models;
+    private final ModelService modelService;
+    private final Assignments assignments;
+    private final Periods periods;
 
     public DemoDataSeeder(TenantRepository tenants, AppUserRepository users, PasswordEncoder encoder,
+                          EntityTypeRepository types, OrgEntityRepository entities, Models models,
+                          ModelService modelService, Assignments assignments, Periods periods,
                           @Value("${statstrack.seed.enabled:true}") boolean enabled,
                           @Value("${statstrack.seed.admin-password:admin123}") String adminPassword) {
         this.tenants = tenants; this.users = users; this.encoder = encoder;
         this.enabled = enabled; this.adminPassword = adminPassword;
+        this.types = types; this.entities = entities; this.models = models;
+        this.modelService = modelService; this.assignments = assignments; this.periods = periods;
     }
 
     @Override
     public void run(ApplicationArguments args) {
         if (!enabled) return;
         seed("system", "Platform", "superadmin", Role.SUPERADMIN, "Super Admin");
-        seed("demo", "Demo organization", "admin", Role.ADMIN, "Demo Admin");
+        if (seed("demo", "Demo organization", "admin", Role.ADMIN, "Demo Admin")) seedDemoTenant();
     }
 
-    private void seed(String code, String name, String user, Role role, String display) {
-        if (tenants.findByCode(code).isPresent()) return;
+    /** A small dairy corporation: root -> two farms, one monthly production model, an open period, one reporter each. */
+    private void seedDemoTenant() {
+        TenantContext.set("demo");
+        try {
+            EntityType corp = types.save(new EntityType("CORP", "Corporation"));
+            EntityType farm = types.save(new EntityType("FARM", "Farm"));
+            OrgEntity root = entities.save(new OrgEntity(corp.getId(), null, "CORP", "Dairy Corporation"));
+            root.setPath("/" + root.getId() + "/");
+            OrgEntity north = child(farm, root, "NORTH", "North Farm");
+            OrgEntity south = child(farm, root, "SOUTH", "South Farm");
+            user("corp", "Corporate analyst", root.getId());
+            user("north", "North farm reporter", north.getId());
+            user("south", "South farm reporter", south.getId());
+
+            StatModel m = models.save(new StatModel("MILK", "Monthly milk production", Periodicity.M));
+            modelService.saveStructure(m.getId(), List.of(
+                new RowSpec("MILK_L", "Milk produced", "L", null, Aggregation.SUM),
+                new RowSpec("COWS", "Cows in production", "heads", null, Aggregation.SUM),
+                new RowSpec("PRICE", "Average sale price", "USD/L", null, Aggregation.AVG)),
+                List.of(new ColumnSpec("PLAN", "Plan", null), new ColumnSpec("REAL", "Real", null),
+                        new ColumnSpec("PCT", "% compliance", "[REAL] / [PLAN] * 100")));
+            modelService.publish(m.getId());
+            assignments.save(new Assignment(m.getId(), root.getId(), AssignMode.DESCENDANTS));
+            Period p = new Period();
+            p.setModelId(m.getId()); p.setLabel("2026-11");
+            p.setStartDate(LocalDate.of(2026, 11, 1)); p.setEndDate(LocalDate.of(2026, 11, 30)); p.setDueDate(LocalDate.of(2026, 12, 5));
+            periods.save(p);
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    private OrgEntity child(EntityType t, OrgEntity parent, String code, String name) {
+        OrgEntity e = entities.save(new OrgEntity(t.getId(), parent.getId(), code, name));
+        e.setPath(parent.getPath() + e.getId() + "/");
+        e.setLevel(parent.getLevel() + 1);
+        return entities.save(e);
+    }
+
+    private void user(String username, String display, Long entityId) {
+        AppUser u = new AppUser(username, encoder.encode(adminPassword), display, Role.REPORTER);
+        u.setEntityId(entityId);
+        users.save(u);
+    }
+
+    private boolean seed(String code, String name, String user, Role role, String display) {
+        if (tenants.findByCode(code).isPresent()) return false;
         tenants.save(new Tenant(code, name, "es"));
         TenantContext.set(code);
         try {
@@ -40,5 +102,6 @@ public class DemoDataSeeder implements ApplicationRunner {
         } finally {
             TenantContext.clear();
         }
+        return true;
     }
 }

@@ -1,0 +1,273 @@
+package dev.statstrack.stats;
+
+import dev.statstrack.model.*;
+import dev.statstrack.model.Enums.*;
+import dev.statstrack.model.Repos.*;
+import dev.statstrack.organization.OrgEntity;
+import dev.statstrack.organization.OrgEntityRepository;
+import dev.statstrack.security.AppUser;
+import dev.statstrack.security.AppUserRepository;
+import dev.statstrack.security.Role;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.*;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Statistical management: filling grids, the review workflow and consolidation up the entity tree. */
+@Service
+public class StatsService {
+    public record RowInfo(Long id, Long parentId, String code, String name, String unit, int level) {}
+    public record ColInfo(Long id, String code, String name, String formula) {}
+    public record Grid(Long modelId, Long periodId, Long entityId, Long submissionId, SubmissionStatus status, String comment,
+                       boolean editable, List<RowInfo> rows, List<ColInfo> columns,
+                       Map<String, Map<String, BigDecimal>> values, int contributors) {}
+    public record CellInput(Long rowId, Long columnId, BigDecimal value) {}
+    public record InboxItem(Long modelId, String modelCode, String modelName, Long periodId, String periodLabel,
+                            Long entityId, String entityName, SubmissionStatus status) {}
+
+    private final Models models; private final Periods periods; private final Submissions submissions; private final Cells cells;
+    private final Rows rows; private final Columns columns; private final Assignments assignments;
+    private final OrgEntityRepository entities; private final AppUserRepository users; private final ModelService modelService;
+
+    public StatsService(Models models, Periods periods, Submissions submissions, Cells cells, Rows rows, Columns columns,
+                        Assignments assignments, OrgEntityRepository entities, AppUserRepository users, ModelService modelService) {
+        this.models = models; this.periods = periods; this.submissions = submissions; this.cells = cells; this.rows = rows;
+        this.columns = columns; this.assignments = assignments; this.entities = entities; this.users = users; this.modelService = modelService;
+    }
+
+    // ---- access ---------------------------------------------------------------------------------------------
+
+    private AppUser user(Long uid) { return users.findById(uid).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)); }
+    private static boolean isAdmin(AppUser u) { return u.getRole() == Role.ADMIN || u.getRole() == Role.SUPERADMIN; }
+
+    private OrgEntity entity(Long id) { return entities.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "entity.notFound")); }
+
+    private boolean canRead(AppUser u, OrgEntity e) {
+        if (isAdmin(u) || u.getEntityId() == null) return true;
+        return e.getPath().startsWith(entity(u.getEntityId()).getPath());
+    }
+    private boolean canFill(AppUser u, OrgEntity e) {
+        if (isAdmin(u)) return true;
+        return u.getRole() == Role.REPORTER && Objects.equals(u.getEntityId(), e.getId());
+    }
+    /** Approving is for admins and for reporters whose entity is a strict ancestor of the submitting entity. */
+    private boolean canReview(AppUser u, OrgEntity e) {
+        if (isAdmin(u)) return true;
+        if (u.getRole() != Role.REPORTER || u.getEntityId() == null) return false;
+        OrgEntity mine = entity(u.getEntityId());
+        return !mine.getId().equals(e.getId()) && e.getPath().startsWith(mine.getPath());
+    }
+
+    private boolean isAssigned(Long modelId, OrgEntity e) {
+        for (Assignment a : assignments.findByModelId(modelId)) {
+            if (a.getEntityId().equals(e.getId())) return true;
+            if (a.getMode() == AssignMode.DESCENDANTS && e.getPath().startsWith(entity(a.getEntityId()).getPath())) return true;
+        }
+        return false;
+    }
+
+    // ---- filling --------------------------------------------------------------------------------------------
+
+    /** Returns the entity's grid for a period (empty if not started). */
+    @Transactional(readOnly = true)
+    public Grid entry(Long uid, Long periodId, Long entityId) {
+        AppUser u = user(uid);
+        Period p = period(periodId);
+        OrgEntity e = entity(entityId);
+        if (!canRead(u, e)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        Optional<Submission> sub = submissions.findByPeriodIdAndEntityId(periodId, entityId);
+        ModelVersion v = sub.map(s -> version(s.getVersionId()))
+            .orElseGet(() -> modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished")));
+        ModelService.Structure st = modelService.structure(v);
+        Map<String, Map<String, BigDecimal>> values = new LinkedHashMap<>();
+        sub.ifPresent(s -> values.putAll(valuesOf(List.of(s.getId()), st)));
+        compute(values, st);
+        boolean editable = sub.isPresent() && canFill(u, e) && p.getStatus() == PeriodStatus.OPEN
+            && (sub.get().getStatus() == SubmissionStatus.DRAFT || sub.get().getStatus() == SubmissionStatus.RETURNED);
+        return new Grid(p.getModelId(), p.getId(), entityId, sub.map(Submission::getId).orElse(null),
+            sub.map(Submission::getStatus).orElse(null), sub.map(Submission::getComment).orElse(null), editable,
+            rowInfos(st), colInfos(st), values, sub.isPresent() ? 1 : 0);
+    }
+
+    /** Starts (or returns) the entity's draft for a period. */
+    @Transactional
+    public Grid start(Long uid, Long periodId, Long entityId) {
+        AppUser u = user(uid);
+        Period p = period(periodId);
+        OrgEntity e = entity(entityId);
+        if (!canFill(u, e)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (p.getStatus() != PeriodStatus.OPEN) throw new ResponseStatusException(HttpStatus.CONFLICT, "period.closed");
+        if (!isAssigned(p.getModelId(), e)) throw new ResponseStatusException(HttpStatus.CONFLICT, "model.notAssigned");
+        if (submissions.findByPeriodIdAndEntityId(periodId, entityId).isEmpty()) {
+            ModelVersion v = modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished"));
+            Submission s = new Submission();
+            s.setPeriodId(periodId); s.setEntityId(entityId); s.setVersionId(v.getId());
+            submissions.save(s);
+        }
+        return entry(uid, periodId, entityId);
+    }
+
+    @Transactional
+    public Grid save(Long uid, Long submissionId, List<CellInput> inputs) {
+        AppUser u = user(uid);
+        Submission s = submission(submissionId);
+        Period p = period(s.getPeriodId());
+        OrgEntity e = entity(s.getEntityId());
+        if (!canFill(u, e)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (p.getStatus() != PeriodStatus.OPEN) throw new ResponseStatusException(HttpStatus.CONFLICT, "period.closed");
+        if (s.getStatus() != SubmissionStatus.DRAFT && s.getStatus() != SubmissionStatus.RETURNED) throw new ResponseStatusException(HttpStatus.CONFLICT, "submission.locked");
+        ModelService.Structure st = modelService.structure(version(s.getVersionId()));
+        Set<Long> rowIds = st.rows().stream().map(ModelRow::getId).collect(Collectors.toSet());
+        Map<Long, ModelColumn> cols = st.columns().stream().collect(Collectors.toMap(ModelColumn::getId, c -> c));
+        Map<String, CellValue> existing = new HashMap<>();
+        for (CellValue c : cells.findBySubmissionId(s.getId())) existing.put(c.getRowId() + ":" + c.getColumnId(), c);
+        for (CellInput in : inputs) {
+            ModelColumn col = cols.get(in.columnId());
+            if (!rowIds.contains(in.rowId()) || col == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.invalid");
+            if (col.getFormula() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.computed");
+            CellValue cv = existing.get(in.rowId() + ":" + in.columnId());
+            BigDecimal v = in.value() == null ? null : in.value().setScale(4, RoundingMode.HALF_UP);
+            if (cv == null) cells.save(new CellValue(s.getId(), in.rowId(), in.columnId(), v));
+            else cv.setValue(v);
+        }
+        s.setStatus(SubmissionStatus.DRAFT);
+        return entry(uid, s.getPeriodId(), s.getEntityId());
+    }
+
+    @Transactional
+    public Grid transition(Long uid, Long submissionId, String action, String comment) {
+        AppUser u = user(uid);
+        Submission s = submission(submissionId);
+        OrgEntity e = entity(s.getEntityId());
+        Period p = period(s.getPeriodId());
+        if (p.getStatus() != PeriodStatus.OPEN) throw new ResponseStatusException(HttpStatus.CONFLICT, "period.closed");
+        switch (action) {
+            case "submit" -> {
+                if (!canFill(u, e)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+                if (s.getStatus() != SubmissionStatus.DRAFT && s.getStatus() != SubmissionStatus.RETURNED) throw new ResponseStatusException(HttpStatus.CONFLICT, "submission.invalidState");
+                s.setStatus(SubmissionStatus.SUBMITTED); s.setComment(null);
+            }
+            case "approve", "return" -> {
+                if (!canReview(u, e)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+                if (s.getStatus() != SubmissionStatus.SUBMITTED) throw new ResponseStatusException(HttpStatus.CONFLICT, "submission.invalidState");
+                s.setStatus(action.equals("approve") ? SubmissionStatus.APPROVED : SubmissionStatus.RETURNED);
+                s.setComment(comment);
+            }
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return entry(uid, s.getPeriodId(), s.getEntityId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<InboxItem> inbox(Long uid) {
+        AppUser u = user(uid);
+        List<InboxItem> out = new ArrayList<>();
+        for (StatModel m : models.findAllByOrderByCode()) {
+            for (Period p : periods.findByModelIdOrderByStartDateDesc(m.getId())) {
+                if (p.getStatus() != PeriodStatus.OPEN) continue;
+                for (OrgEntity e : entities.findAllByOrderByPath()) {
+                    if (!canFill(u, e) || !isAssigned(m.getId(), e)) continue;
+                    if (!isAdmin(u) && !Objects.equals(u.getEntityId(), e.getId())) continue;
+                    SubmissionStatus st = submissions.findByPeriodIdAndEntityId(p.getId(), e.getId()).map(Submission::getStatus).orElse(null);
+                    out.add(new InboxItem(m.getId(), m.getCode(), m.getName(), p.getId(), p.getLabel(), e.getId(), e.getName(), st));
+                }
+            }
+        }
+        return out;
+    }
+
+    // ---- consolidation --------------------------------------------------------------------------------------
+
+    /** Aggregates every submitted/approved grid of the entity's subtree, using each row's aggregation rule. */
+    @Transactional(readOnly = true)
+    public Grid summary(Long uid, Long periodId, Long entityId) {
+        AppUser u = user(uid);
+        Period p = period(periodId);
+        OrgEntity root = entity(entityId);
+        if (!canRead(u, u.getEntityId() == null ? root : root)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        ModelVersion v = modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished"));
+        ModelService.Structure target = modelService.structure(v);
+        Set<Long> subtree = entities.findByPathStartingWithOrderByPath(root.getPath()).stream().map(OrgEntity::getId).collect(Collectors.toSet());
+        List<Submission> subs = submissions.findByPeriodId(periodId).stream()
+            .filter(s -> subtree.contains(s.getEntityId()))
+            .filter(s -> s.getStatus() == SubmissionStatus.SUBMITTED || s.getStatus() == SubmissionStatus.APPROVED).toList();
+
+        // collect values keyed by codes so submissions made on older versions still contribute
+        Map<Long, Map<Long, String>> rowCodes = new HashMap<>(), colCodes = new HashMap<>();
+        Map<String, List<BigDecimal>> collected = new HashMap<>();
+        Map<Long, Submission> byId = subs.stream().collect(Collectors.toMap(Submission::getId, s -> s));
+        for (CellValue c : cells.findBySubmissionIdIn(byId.keySet().isEmpty() ? List.of(-1L) : byId.keySet())) {
+            Long vid = byId.get(c.getSubmissionId()).getVersionId();
+            rowCodes.computeIfAbsent(vid, k -> rows.findByVersionIdOrderBySortOrder(k).stream().collect(Collectors.toMap(ModelRow::getId, ModelRow::getCode)));
+            colCodes.computeIfAbsent(vid, k -> columns.findByVersionIdOrderBySortOrder(k).stream().collect(Collectors.toMap(ModelColumn::getId, ModelColumn::getCode)));
+            if (c.getValue() == null) continue;
+            collected.computeIfAbsent(rowCodes.get(vid).get(c.getRowId()) + "|" + colCodes.get(vid).get(c.getColumnId()), k -> new ArrayList<>()).add(c.getValue());
+        }
+        Map<String, Map<String, BigDecimal>> values = new LinkedHashMap<>();
+        for (ModelRow r : target.rows()) {
+            for (ModelColumn c : target.columns()) {
+                if (c.getFormula() != null) continue;
+                List<BigDecimal> xs = collected.get(r.getCode() + "|" + c.getCode());
+                BigDecimal agg = aggregate(r.getAggregation(), xs);
+                if (agg != null) values.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>()).put(c.getCode(), agg);
+            }
+        }
+        compute(values, target);
+        return new Grid(p.getModelId(), p.getId(), entityId, null, null, null, false, rowInfos(target), colInfos(target), values, subs.size());
+    }
+
+    static BigDecimal aggregate(Aggregation a, List<BigDecimal> xs) {
+        if (xs == null || xs.isEmpty() || a == Aggregation.NONE) return null;
+        return switch (a) {
+            case SUM -> xs.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            case AVG -> xs.stream().reduce(BigDecimal.ZERO, BigDecimal::add).divide(BigDecimal.valueOf(xs.size()), 4, RoundingMode.HALF_UP);
+            case MIN -> xs.stream().min(Comparator.naturalOrder()).orElse(null);
+            case MAX -> xs.stream().max(Comparator.naturalOrder()).orElse(null);
+            case NONE -> null;
+        };
+    }
+
+    // ---- helpers --------------------------------------------------------------------------------------------
+
+    private Map<String, Map<String, BigDecimal>> valuesOf(Collection<Long> submissionIds, ModelService.Structure st) {
+        Map<Long, String> rc = st.rows().stream().collect(Collectors.toMap(ModelRow::getId, ModelRow::getCode));
+        Map<Long, String> cc = st.columns().stream().collect(Collectors.toMap(ModelColumn::getId, ModelColumn::getCode));
+        Map<String, Map<String, BigDecimal>> out = new LinkedHashMap<>();
+        for (CellValue c : cells.findBySubmissionIdIn(submissionIds)) {
+            if (c.getValue() != null && rc.containsKey(c.getRowId()))
+                out.computeIfAbsent(rc.get(c.getRowId()), k -> new LinkedHashMap<>()).put(cc.get(c.getColumnId()), c.getValue());
+        }
+        return out;
+    }
+
+    /** Fills the formula columns of every row from the typed/aggregated ones. */
+    private void compute(Map<String, Map<String, BigDecimal>> values, ModelService.Structure st) {
+        for (ModelRow r : st.rows()) {
+            Map<String, BigDecimal> rowVals = values.computeIfAbsent(r.getCode(), k -> new LinkedHashMap<>());
+            for (ModelColumn c : st.columns()) {
+                if (c.getFormula() == null) continue;
+                BigDecimal v = FormulaEvaluator.evaluate(c.getFormula(), rowVals);
+                if (v != null) rowVals.put(c.getCode(), v);
+            }
+        }
+        values.values().removeIf(Map::isEmpty);
+    }
+
+    private List<RowInfo> rowInfos(ModelService.Structure st) {
+        Map<Long, ModelRow> byId = st.rows().stream().collect(Collectors.toMap(ModelRow::getId, r -> r));
+        return st.rows().stream().map(r -> {
+            int level = 0; for (Long p = r.getParentId(); p != null; p = byId.get(p).getParentId()) level++;
+            return new RowInfo(r.getId(), r.getParentId(), r.getCode(), r.getName(), r.getUnit(), level);
+        }).toList();
+    }
+    private List<ColInfo> colInfos(ModelService.Structure st) {
+        return st.columns().stream().map(c -> new ColInfo(c.getId(), c.getCode(), c.getName(), c.getFormula())).toList();
+    }
+    private Period period(Long id) { return periods.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "period.notFound")); }
+    private Submission submission(Long id) { return submissions.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)); }
+    private ModelVersion version(Long id) { return modelService.structureVersion(id); }
+}

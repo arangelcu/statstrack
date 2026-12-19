@@ -16,6 +16,7 @@ public class AppUser {
     private String email;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private Role role;
     private String locale;
+    @Column(name = "entity_id") private Long entityId;
     @Column(nullable = false) private boolean active = true;
 
     protected AppUser() {}
@@ -32,6 +33,8 @@ public class AppUser {
     public Role getRole() { return role; }
     public String getLocale() { return locale; }
     public boolean isActive() { return active; }
+    public Long getEntityId() { return entityId; }
+    public void setEntityId(Long e) { this.entityId = e; }
     public void setEmail(String email) { this.email = email; }
     public void setLocale(String locale) { this.locale = locale; }
     public void setActive(boolean active) { this.active = active; }

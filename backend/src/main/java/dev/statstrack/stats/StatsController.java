@@ -1,0 +1,56 @@
+package dev.statstrack.stats;
+
+import dev.statstrack.stats.StatsService.*;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/stats")
+public class StatsController {
+    public record SaveForm(@NotNull List<CellInput> cells) {}
+    public record ReviewForm(String comment) {}
+
+    private final StatsService service;
+    public StatsController(StatsService service) { this.service = service; }
+
+    private static Long uid(Jwt t) { return t.getClaim("uid"); }
+
+    @GetMapping("/inbox")
+    public List<InboxItem> inbox(@AuthenticationPrincipal Jwt t) { return service.inbox(uid(t)); }
+
+    @GetMapping("/entry")
+    public Grid entry(@AuthenticationPrincipal Jwt t, @RequestParam Long periodId, @RequestParam Long entityId) {
+        return service.entry(uid(t), periodId, entityId);
+    }
+
+    @PostMapping("/entry/start")
+    public Grid start(@AuthenticationPrincipal Jwt t, @RequestParam Long periodId, @RequestParam Long entityId) {
+        return service.start(uid(t), periodId, entityId);
+    }
+
+    @PutMapping("/submissions/{id}/values")
+    public Grid save(@AuthenticationPrincipal Jwt t, @PathVariable Long id, @RequestBody SaveForm f) {
+        return service.save(uid(t), id, f.cells());
+    }
+
+    @PostMapping("/submissions/{id}/submit")
+    public Grid submit(@AuthenticationPrincipal Jwt t, @PathVariable Long id) { return service.transition(uid(t), id, "submit", null); }
+
+    @PostMapping("/submissions/{id}/approve")
+    public Grid approve(@AuthenticationPrincipal Jwt t, @PathVariable Long id, @RequestBody(required = false) ReviewForm f) {
+        return service.transition(uid(t), id, "approve", f == null ? null : f.comment());
+    }
+
+    @PostMapping("/submissions/{id}/return")
+    public Grid reject(@AuthenticationPrincipal Jwt t, @PathVariable Long id, @RequestBody(required = false) ReviewForm f) {
+        return service.transition(uid(t), id, "return", f == null ? null : f.comment());
+    }
+
+    @GetMapping("/summary")
+    public Grid summary(@AuthenticationPrincipal Jwt t, @RequestParam Long periodId, @RequestParam Long entityId) {
+        return service.summary(uid(t), periodId, entityId);
+    }
+}
