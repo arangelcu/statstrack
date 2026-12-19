@@ -64,7 +64,8 @@ export default function ModelDesigner() {
   const [period, setPeriod] = useState({ label: '', startDate: '', endDate: '', dueDate: '' })
   const openPeriod = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods`, { label: period.label, startDate: period.startDate || null, endDate: period.endDate || null, dueDate: period.dueDate || null }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
   const [gen, setGen] = useState({ from: '', to: '' })
-  const generate = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods/generate`, { from: gen.from, to: gen.to, dueDays: 5 }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
+  const [genCount, setGenCount] = useState<number | null>(null)
+  const generate = useMutation({ mutationFn: () => api.post<unknown[]>(`/api/models/${id}/periods/generate`, { from: gen.from, to: gen.to, dueDays: 5 }), onSuccess: (r) => { setGenCount(r.length); qc.invalidateQueries({ queryKey: ['periods', id] }) }, onError: (e) => { setGenCount(null); fail(e) } })
   const closePeriod = useMutation({ mutationFn: (pid: number) => api.put(`/api/models/periods/${pid}/close`), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }) })
 
   const entityName = (eid: number) => entities.data?.find((e) => e.id === eid)?.name ?? eid
@@ -158,6 +159,7 @@ export default function ModelDesigner() {
           <DateField label={t('models.start')} value={gen.from} onChange={(v) => setGen({ ...gen, from: v })} />
           <DateField label={t('models.end')} value={gen.to} onChange={(v) => setGen({ ...gen, to: v })} />
           <Button variant="outline" disabled={!gen.from || !gen.to} onClick={() => generate.mutate()}>{t('models.generate')}</Button>
+          {genCount !== null && <span className="self-center text-sm text-muted-foreground">{t('models.generated', { count: genCount })}</span>}
         </div>}
       </Card>
     </div>

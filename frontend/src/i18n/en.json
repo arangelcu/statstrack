@@ -160,7 +160,8 @@
     "typeNUMBER": "Number",
     "typeTEXT": "Text",
     "typeDATE": "Date",
-    "eventHint": "An event is not tied to the calendar: just give it a name (for example \"Spring 2026 campaign\")."
+    "eventHint": "An event is not tied to the calendar: just give it a name (for example \"Spring 2026 campaign\").",
+    "generated": "{{count}} period(s) created"
   },
   "errors": {
     "generic": "Something went wrong",
@@ -194,7 +195,15 @@
     "import.missingColumns": "Required columns are missing (code, name)",
     "import.badNumber": "A value is not a number",
     "import.gridOnly": "Only grid models can be imported into",
-    "password.wrong": "The current password is wrong"
+    "password.wrong": "The current password is wrong",
+    "cell.computed": "That cell is computed and cannot be edited",
+    "cell.invalid": "Invalid cell value",
+    "entity.notFound": "Entity not found",
+    "month.gridOnly": "The monthly view only exists for grid models",
+    "month.invalid": "Invalid month",
+    "period.datesRequired": "This model needs start and end dates on the period",
+    "period.notFound": "Period not found",
+    "version.none": "The model has no published version"
   },
   "records": {
     "add": "Add record",

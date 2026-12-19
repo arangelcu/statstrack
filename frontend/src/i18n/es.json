@@ -160,7 +160,8 @@
     "typeNUMBER": "Número",
     "typeTEXT": "Texto",
     "typeDATE": "Fecha",
-    "eventHint": "Un evento no depende del calendario: basta con ponerle nombre (por ejemplo «Campaña primavera 2026»)."
+    "eventHint": "Un evento no depende del calendario: basta con ponerle nombre (por ejemplo «Campaña primavera 2026»).",
+    "generated": "Se crearon {{count}} período(s)"
   },
   "errors": {
     "generic": "Ocurrió un error",
@@ -194,7 +195,15 @@
     "import.missingColumns": "Faltan columnas obligatorias (código, nombre)",
     "import.badNumber": "Hay un valor que no es un número",
     "import.gridOnly": "Solo los modelos de tipo cuadrícula admiten importar",
-    "password.wrong": "La contraseña actual no es correcta"
+    "password.wrong": "La contraseña actual no es correcta",
+    "cell.computed": "Esa celda es calculada y no se puede editar",
+    "cell.invalid": "Valor no válido en la celda",
+    "entity.notFound": "Entidad no encontrada",
+    "month.gridOnly": "La vista mensual solo existe para modelos de cuadrícula",
+    "month.invalid": "Mes no válido",
+    "period.datesRequired": "Este modelo necesita fechas de inicio y fin en el período",
+    "period.notFound": "Período no encontrado",
+    "version.none": "El modelo no tiene una versión publicada"
   },
   "records": {
     "add": "Añadir registro",
