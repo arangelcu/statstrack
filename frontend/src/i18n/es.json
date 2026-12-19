@@ -369,5 +369,13 @@
     "current": "Contraseña actual",
     "new": "Contraseña nueva",
     "saved": "Perfil guardado"
+  },
+  "charts": {
+    "title": "Gráficos",
+    "bars": "Barras por indicador",
+    "trend": "Evolución",
+    "empty": "No hay datos para graficar",
+    "indicator": "Indicador",
+    "series": "Columna"
   }
 }

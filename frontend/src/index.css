@@ -25,6 +25,12 @@
   --color-shell-hover: #373b43;
   --color-shell-foreground: #e8eaee;
   --color-shell-muted: #9aa1ad;
+  --color-chart-1: #2a5bd7;
+  --color-chart-2: #0a8a8a;
+  --color-chart-3: #6aa11a;
+  --color-chart-4: #c98a00;
+  --color-chart-5: #c0392b;
+  --color-chart-6: #7a5bb5;
   --radius: 0.5rem;
 }
 
@@ -45,6 +51,12 @@
   --color-warning-soft: #3a2d12;
   --color-destructive-soft: #3b1c1e;
   --color-info-soft: #14323b;
+  --color-chart-1: #7aa0f2;
+  --color-chart-2: #4cc3c3;
+  --color-chart-3: #9bd04a;
+  --color-chart-4: #f2b83a;
+  --color-chart-5: #f07378;
+  --color-chart-6: #a98ee0;
   --color-shell: #101215;
   --color-shell-hover: #1c1f24;
 }

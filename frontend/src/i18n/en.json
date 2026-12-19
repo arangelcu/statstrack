@@ -369,5 +369,13 @@
     "current": "Current password",
     "new": "New password",
     "saved": "Profile saved"
+  },
+  "charts": {
+    "title": "Charts",
+    "bars": "Bars per indicator",
+    "trend": "Trend",
+    "empty": "Nothing to chart yet",
+    "indicator": "Indicator",
+    "series": "Column"
   }
 }
