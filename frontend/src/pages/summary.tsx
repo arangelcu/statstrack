@@ -31,6 +31,13 @@ export default function SummaryPage() {
         options={(entities.data ?? []).map((e) => ({ value: String(e.id), label: `${'— '.repeat(e.level)}${e.name}` }))} />
     </div>
     {!ready && <p className="text-muted-foreground">{t('summary.choose')}</p>}
-    {grid.data && <><p className="mb-2 text-sm text-muted-foreground">{t('summary.contributors', { count: grid.data.contributors })}</p><GridView grid={grid.data} /></>}
+    {grid.data && <><p className="mb-2 text-sm text-muted-foreground">{t('summary.contributors', { count: grid.data.contributors })}</p>
+      {grid.data.shape === 'RECORDS'
+        ? <ul className="max-w-sm divide-y divide-border rounded-lg border border-border bg-card text-sm">
+            <li className="flex justify-between px-3 py-2"><span>{t('records.count')}</span><b className="tabular-nums">{grid.data.recordTotals?.__count ?? 0}</b></li>
+            {grid.data.columns.filter((c) => c.dataType === 'NUMBER').map((c) => (
+              <li key={c.code} className="flex justify-between px-3 py-2"><span>{c.name}</span><b className="tabular-nums">{new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(grid.data!.recordTotals?.[c.code] ?? 0)}</b></li>))}
+          </ul>
+        : <GridView grid={grid.data} />}</>}
   </>)
 }

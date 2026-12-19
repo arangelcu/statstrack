@@ -122,7 +122,15 @@
     "scopeYEAR": "Año",
     "scopeALL": "Todo",
     "scopePREV_YEAR": "Año anterior",
-    "generate": "Generar períodos"
+    "generate": "Generar períodos",
+    "shape": "Forma",
+    "shapeGRID": "Cuadrícula (indicadores × categorías)",
+    "shapeRECORDS": "Registros (filas libres)",
+    "fields": "Campos del registro",
+    "dataType": "Tipo de dato",
+    "typeNUMBER": "Número",
+    "typeTEXT": "Texto",
+    "typeDATE": "Fecha"
   },
   "errors": {
     "generic": "Ocurrió un error",
@@ -142,6 +150,15 @@
     "401": "Sesión no válida",
     "column.formulaAndAccumulate": "Una columna no puede tener fórmula y acumulado a la vez",
     "column.accumulate.invalid": "Columna de acumulación no válida",
-    "period.range.invalid": "Rango de fechas no válido"
+    "period.range.invalid": "Rango de fechas no válido",
+    "record.value.invalid": "Un valor no coincide con el tipo de su campo",
+    "records.noRows": "Un modelo de registros no tiene indicadores",
+    "records.noFormulas": "Un modelo de registros no admite fórmulas ni acumulados",
+    "records.notRecordModel": "El modelo no es de registros"
+  },
+  "records": {
+    "add": "Añadir registro",
+    "empty": "Sin registros",
+    "count": "Registros"
   }
 }

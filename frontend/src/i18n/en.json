@@ -122,7 +122,15 @@
     "scopeYEAR": "Year",
     "scopeALL": "All time",
     "scopePREV_YEAR": "Previous year",
-    "generate": "Generate periods"
+    "generate": "Generate periods",
+    "shape": "Shape",
+    "shapeGRID": "Grid (indicators × categories)",
+    "shapeRECORDS": "Records (free rows)",
+    "fields": "Record fields",
+    "dataType": "Data type",
+    "typeNUMBER": "Number",
+    "typeTEXT": "Text",
+    "typeDATE": "Date"
   },
   "errors": {
     "generic": "Something went wrong",
@@ -142,6 +150,15 @@
     "401": "Invalid session",
     "column.formulaAndAccumulate": "A column cannot be both a formula and an accumulation",
     "column.accumulate.invalid": "Invalid accumulation column",
-    "period.range.invalid": "Invalid date range"
+    "period.range.invalid": "Invalid date range",
+    "record.value.invalid": "A value does not match its field type",
+    "records.noRows": "A record model has no indicator rows",
+    "records.noFormulas": "A record model has no formulas or accumulations",
+    "records.notRecordModel": "The model is not a record model"
+  },
+  "records": {
+    "add": "Add record",
+    "empty": "No records",
+    "count": "Records"
   }
 }

@@ -11,7 +11,8 @@ Configurable statistical models, filled in by the leaves of an organization tree
 | Security | Tenant-aware JWT login, roles (`SUPERADMIN`, `ADMIN`, `REPORTER`, `VIEWER`), per-entity scope |
 | Nomenclators | Linear lists and trees (code, name, order, path) |
 | Entities | Organization tree with types; branches can be moved (materialized paths are rewritten) |
-| Configuration | Versioned models (draft → published), indicator/category designer, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods |
+| Configuration | Versioned models (draft → published), indicator/category designer, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods (opened by hand or generated for a date range) |
+| Model types | Two independent axes: **shape** (grid of indicators × categories, or free **records** with typed fields) and **periodicity** (daily, weekly, monthly, quarterly, annual). Grids support plan vs. actual with `% compliance` formulas, **year-to-date / all-time accumulated columns** and **same period last year** comparatives. The parent of a record model sees the record count and the sum of every numeric field. |
 | Statistical management | Inbox of pending models, editable grid, Draft → Submitted → Approved/Returned workflow, consolidated summary of any subtree, Excel export |
 
 ## Run it
@@ -40,7 +41,7 @@ Design decisions are in [`docs/adr`](docs/adr).
 
 ## Roadmap
 
-Daily and plan-vs-actual model types with cumulative columns, row-level records, nomenclator-driven rows, per-entity role assignments, event models, import from Excel, change history.
+Nomenclator-driven rows, per-entity role assignments, event models (no calendar), import from Excel, change history, daily view rolled up to months.
 
 ## License
 

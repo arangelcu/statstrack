@@ -57,14 +57,16 @@ export interface Entity { id: number; typeId: number; parentId: number | null; c
 export interface EntityType { id: number; code: string; name: string }
 export interface Nomenclator { id: number; code: string; name: string; structure: 'LINEAR' | 'TREE' }
 export interface NomenclatorItem { id: number; nomenclatorId: number; parentId: number | null; code: string; name: string; sortOrder: number; path: string; active: boolean }
-export interface StatModel { id: number; code: string; name: string; periodicity: string }
+export interface StatModel { id: number; code: string; name: string; periodicity: string; shape: 'GRID' | 'RECORDS' }
 export interface Period { id: number; modelId: number; label: string; startDate: string; endDate: string; dueDate: string | null; status: 'OPEN' | 'CLOSED' }
 export interface RowInfo { id: number; parentId: number | null; code: string; name: string; unit: string | null; level: number }
-export interface ColInfo { id: number; code: string; name: string; formula: string | null; accumulateOf: string | null }
+export interface ColInfo { id: number; code: string; name: string; formula: string | null; accumulateOf: string | null; dataType: 'NUMBER' | 'TEXT' | 'DATE' }
 export type SubmissionStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED'
 export interface Grid {
   modelId: number; periodId: number; entityId: number; submissionId: number | null; status: SubmissionStatus | null
   comment: string | null; editable: boolean; rows: RowInfo[]; columns: ColInfo[]
   values: Record<string, Record<string, number>>; contributors: number
+  shape: 'GRID' | 'RECORDS'; records: RecordRow[] | null; recordTotals: Record<string, number> | null
 }
+export interface RecordRow { id: number | null; values: Record<string, string> }
 export interface InboxItem { modelId: number; modelCode: string; modelName: string; periodId: number; periodLabel: string; entityId: number; entityName: string; status: SubmissionStatus | null }
