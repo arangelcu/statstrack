@@ -83,4 +83,21 @@ class ExcelImportTest {
         mvc.perform(MockMvcRequestBuilders.multipart("/api/stats/submissions/" + subId + "/import").file(file(book)).header("Authorization", login("south")))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    void importsRecordsAppendingToExistingOnes() throws Exception {
+        String admin = login("admin"), north = login("north");
+        String modelId = get(admin, "/api/models").replaceAll(".*?\"id\":(\\d+),\"code\":\"INCIDENTS\".*", "$1");
+        String periodId = get(admin, "/api/models/" + modelId + "/periods").replaceAll(".*?\"id\":(\\d+).*", "$1");
+        String northId = get(admin, "/api/entities").replaceAll(".*?\"id\":(\\d+),[^}]*\"code\":\"NORTH\".*", "$1");
+        String grid = mvc.perform(MockMvcRequestBuilders.post("/api/stats/entry/start").param("periodId", periodId).param("entityId", northId).header("Authorization", north))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String subId = grid.replaceAll(".*?\"submissionId\":(\\d+).*", "$1");
+        byte[] book = xlsx(List.of(List.of("WHAT", "WHEN", "COST", "Mystery"),
+            List.of("Broken pump", "2026-11-05", 250.5, "x"), List.of("Fence", "2026-11-07", 90, "y")));
+        for (int round = 1; round <= 2; round++)
+            mvc.perform(MockMvcRequestBuilders.multipart("/api/stats/submissions/" + subId + "/import").file(file(book)).header("Authorization", north))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cells").value(2)).andExpect(jsonPath("$.ignored.length()").value(1))
+                .andExpect(jsonPath("$.grid.records.length()").value(2 * round));
+    }
 }

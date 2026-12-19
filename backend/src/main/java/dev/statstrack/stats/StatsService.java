@@ -169,10 +169,10 @@ public class StatsService {
     public ImportReport importGrid(Long uid, Long submissionId, byte[] xlsx) {
         Submission s = submission(submissionId);
         ModelService.Structure st = modelService.structure(version(s.getVersionId()));
-        if (models.findById(period(s.getPeriodId()).getModelId()).map(m -> m.getShape() == dev.statstrack.model.Enums.Shape.RECORDS).orElse(false))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.gridOnly");
         List<List<String>> sheet = dev.statstrack.imports.XlsxReader.read(xlsx);
         if (sheet.size() < 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.empty");
+        if (models.findById(period(s.getPeriodId()).getModelId()).map(m -> m.getShape() == dev.statstrack.model.Enums.Shape.RECORDS).orElse(false))
+            return importRecords(uid, s, st, sheet);
         Map<String, ModelRow> rowByCode = new HashMap<>();
         for (ModelRow r : st.rows()) rowByCode.put(r.getCode().toLowerCase(), r);
         Map<Integer, ModelColumn> colAt = new HashMap<>();
@@ -201,6 +201,33 @@ public class StatsService {
         }
         Grid g = save(uid, submissionId, inputs);
         return new ImportReport(inputs.size(), ignored, g);
+    }
+
+    /** Record models: every sheet row becomes a new record appended after the existing ones; headers match field code or name. */
+    private ImportReport importRecords(Long uid, Submission s, ModelService.Structure st, List<List<String>> sheet) {
+        Map<Integer, ModelColumn> colAt = new HashMap<>();
+        List<String> ignored = new ArrayList<>();
+        List<String> head = sheet.get(0);
+        for (int i = 0; i < head.size(); i++) {
+            String h = head.get(i).trim().toLowerCase();
+            if (h.isEmpty()) continue;
+            ModelColumn match = st.columns().stream().filter(c -> c.getCode().toLowerCase().equals(h) || c.getName().toLowerCase().equals(h)).findFirst().orElse(null);
+            if (match == null) ignored.add("column " + head.get(i)); else colAt.put(i, match);
+        }
+        if (colAt.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.missingColumns");
+        List<RecordInput> all = new ArrayList<>();
+        for (RecordRow r : recordRows(s.getId(), st)) all.add(new RecordInput(new LinkedHashMap<>(r.values())));
+        int added = 0;
+        for (int r = 1; r < sheet.size(); r++) {
+            List<String> row = sheet.get(r);
+            Map<String, String> values = new LinkedHashMap<>();
+            for (Map.Entry<Integer, ModelColumn> e : colAt.entrySet())
+                if (e.getKey() < row.size() && !row.get(e.getKey()).isBlank()) values.put(e.getValue().getCode(), row.get(e.getKey()).trim());
+            if (values.isEmpty()) continue;
+            all.add(new RecordInput(values)); added++;
+        }
+        Grid g = saveRecords(uid, s.getId(), all);
+        return new ImportReport(added, ignored, g);
     }
 
     @Transactional

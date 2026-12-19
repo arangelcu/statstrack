@@ -55,7 +55,7 @@ export default function EntryPage() {
   return (<>
     <PageTitle actions={<>
       {!grid.submissionId && <Button onClick={() => start.mutate()}>{t('entry.start')}</Button>}
-      {grid.editable && !isRecords && <FileButton label={t('import.grid')} onFile={(f) => importXlsx.mutate(f)} />}
+      {grid.editable && <FileButton label={t('import.grid')} onFile={(f) => importXlsx.mutate(f)} />}
       {grid.editable && <Button variant="outline" disabled={!dirty} onClick={() => (isRecords ? saveRecs.mutate() : save.mutate())}>{t('common.save')}</Button>}
       {grid.editable && <Button onClick={() => act.mutate('submit')}>{t('entry.submit')}</Button>}
     </>}>{t('entry.title')} {grid.status && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t(`status.${grid.status}`)}</span>}</PageTitle>

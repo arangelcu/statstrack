@@ -38,6 +38,9 @@ public final class XlsxReader {
         if (cell.getCellType() == CellType.NUMERIC && !DateUtil.isCellDateFormatted(cell)) {
             return BigDecimal.valueOf(cell.getNumericCellValue()).stripTrailingZeros().toPlainString();
         }
+        if (cell.getCellType() == CellType.NUMERIC) {
+            return cell.getLocalDateTimeCellValue().toLocalDate().toString(); // dates always travel as ISO yyyy-MM-dd
+        }
         return fmt.formatCellValue(cell).trim();
     }
 
