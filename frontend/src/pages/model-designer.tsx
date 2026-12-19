@@ -144,6 +144,7 @@ export default function ModelDesigner() {
       </Card>
       <Card>
         <h2 className="mb-2 font-semibold">{t('models.periods')}</h2>
+        {!structure.isLoading && structure.data?.status !== 'PUBLISHED' && <Notice kind="warning">{t('models.publishFirst')}</Notice>}
         <ul className="mb-3 text-sm">{(periods.data ?? []).map((p) => (
           <li key={p.id} className="flex items-center justify-between border-b border-border py-1">{p.label} · {t(`status.${p.status}`)}
             {p.status === 'OPEN' && <Button size="sm" variant="outline" onClick={() => closePeriod.mutate(p.id)}>{t('models.closePeriod')}</Button>}</li>))}</ul>

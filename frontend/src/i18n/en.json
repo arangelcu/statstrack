@@ -161,7 +161,8 @@
     "typeTEXT": "Text",
     "typeDATE": "Date",
     "eventHint": "An event is not tied to the calendar: just give it a name (for example \"Spring 2026 campaign\").",
-    "generated": "{{count}} period(s) created"
+    "generated": "{{count}} period(s) created",
+    "publishFirst": "Publish the model (at least one row and one column) before opening or generating periods."
   },
   "errors": {
     "generic": "Something went wrong",
@@ -203,7 +204,13 @@
     "month.invalid": "Invalid month",
     "period.datesRequired": "This model needs start and end dates on the period",
     "period.notFound": "Period not found",
-    "version.none": "The model has no published version"
+    "version.none": "The model has no published version",
+    "column.code.duplicate": "A column with that code already exists",
+    "parent.invalid": "Invalid parent",
+    "row.code.duplicate": "A row with that code already exists",
+    "row.parent.invalid": "Invalid parent row",
+    "version.empty": "The model needs at least one row and one column before publishing",
+    "version.noDraft": "Nothing to publish: add rows or columns to the model first"
   },
   "records": {
     "add": "Add record",

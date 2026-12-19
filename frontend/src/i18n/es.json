@@ -161,7 +161,8 @@
     "typeTEXT": "Texto",
     "typeDATE": "Fecha",
     "eventHint": "Un evento no depende del calendario: basta con ponerle nombre (por ejemplo «Campaña primavera 2026»).",
-    "generated": "Se crearon {{count}} período(s)"
+    "generated": "Se crearon {{count}} período(s)",
+    "publishFirst": "Publica el modelo (al menos una fila y una columna) para poder abrir o generar períodos."
   },
   "errors": {
     "generic": "Ocurrió un error",
@@ -203,7 +204,13 @@
     "month.invalid": "Mes no válido",
     "period.datesRequired": "Este modelo necesita fechas de inicio y fin en el período",
     "period.notFound": "Período no encontrado",
-    "version.none": "El modelo no tiene una versión publicada"
+    "version.none": "El modelo no tiene una versión publicada",
+    "column.code.duplicate": "Ya existe una columna con ese código",
+    "parent.invalid": "Padre no válido",
+    "row.code.duplicate": "Ya existe una fila con ese código",
+    "row.parent.invalid": "Fila padre no válida",
+    "version.empty": "El modelo necesita al menos una fila y una columna antes de publicarse",
+    "version.noDraft": "No hay cambios por publicar: añade filas o columnas al modelo primero"
   },
   "records": {
     "add": "Añadir registro",
