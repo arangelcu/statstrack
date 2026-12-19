@@ -164,7 +164,12 @@
     "records.noFormulas": "Un modelo de registros no admite fórmulas ni acumulados",
     "records.notRecordModel": "El modelo no es de registros",
     "user.passwordRequired": "La contraseña es obligatoria",
-    "user.self": "No puedes desactivarte ni cambiar tu propio rol"
+    "user.self": "No puedes desactivarte ni cambiar tu propio rol",
+    "import.invalidFile": "El archivo no es un .xlsx válido",
+    "import.empty": "El archivo no tiene datos",
+    "import.missingColumns": "Faltan columnas obligatorias (código, nombre)",
+    "import.badNumber": "Hay un valor que no es un número",
+    "import.gridOnly": "Solo los modelos de tipo cuadrícula admiten importar"
   },
   "records": {
     "add": "Añadir registro",
@@ -200,5 +205,11 @@
     "REPORTER": "Llena datos",
     "REVIEWER": "Revisa y aprueba",
     "VIEWER": "Solo lectura"
+  },
+  "import": {
+    "items": "Importar Excel",
+    "grid": "Importar Excel",
+    "result": "Importación: {{created}} creados, {{updated}} actualizados, {{skipped}} omitidos",
+    "gridResult": "Importadas {{cells}} celdas, {{ignored}} ignoradas"
   }
 }

@@ -45,6 +45,12 @@ public class StatsController {
         return service.saveRecords(uid(t), id, f.records());
     }
 
+    @PostMapping("/submissions/{id}/import")
+    public StatsService.ImportReport importGrid(@AuthenticationPrincipal Jwt t, @PathVariable Long id,
+                                                @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        return service.importGrid(uid(t), id, file.getBytes());
+    }
+
     @PostMapping("/submissions/{id}/submit")
     public Grid submit(@AuthenticationPrincipal Jwt t, @PathVariable Long id) { return service.transition(uid(t), id, "submit", null); }
 

@@ -74,6 +74,60 @@ public class NomenclatorController {
         return dto(it);
     }
 
+    public record ImportResult(int created, int updated, List<String> skipped) {}
+
+    /** Imports items from an .xlsx whose first sheet has the columns code, name and (optional) parent code. */
+    @PostMapping("/{id}/import") @PreAuthorize(WRITE) @Transactional
+    public ImportResult importItems(@PathVariable Long id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        Nomenclator n = find(id);
+        List<List<String>> sheet = dev.statstrack.imports.XlsxReader.read(file.getBytes());
+        if (sheet.size() < 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.empty");
+        java.util.Map<String, Integer> col = new java.util.HashMap<>();
+        for (int i = 0; i < sheet.get(0).size(); i++) col.put(sheet.get(0).get(i).toLowerCase().replaceAll("[\\s_]", ""), i);
+        Integer cCode = pick(col, "code", "codigo", "código"), cName = pick(col, "name", "nombre"), cParent = pick(col, "parentcode", "padre", "parent", "códigopadre", "codigopadre");
+        if (cCode == null || cName == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.missingColumns");
+        if (cParent != null && n.getStructure() == Structure.LINEAR) throw conflict("nomenclator.linear");
+
+        java.util.Map<String, NomenclatorItem> byCode = new java.util.HashMap<>();
+        for (NomenclatorItem it : items.findByNomenclatorIdOrderBySortOrderAscCodeAsc(id)) byCode.put(it.getCode(), it);
+        java.util.List<String[]> pending = new java.util.ArrayList<>();
+        for (int r = 1; r < sheet.size(); r++) {
+            List<String> row = sheet.get(r);
+            String code = cell(row, cCode), name = cell(row, cName), parent = cParent == null ? "" : cell(row, cParent);
+            if (code.isEmpty() && name.isEmpty()) continue;
+            pending.add(new String[] {code, name, parent, String.valueOf(r + 1)});
+        }
+        int created = 0, updated = 0;
+        List<String> skipped = new java.util.ArrayList<>();
+        // several passes so a child may appear before its parent in the file
+        boolean progress = true;
+        while (!pending.isEmpty() && progress) {
+            progress = false;
+            for (java.util.Iterator<String[]> iter = pending.iterator(); iter.hasNext();) {
+                String[] p = iter.next();
+                if (p[0].isEmpty() || p[1].isEmpty()) { skipped.add("row " + p[3] + ": code/name"); iter.remove(); progress = true; continue; }
+                NomenclatorItem parent = p[2].isEmpty() ? null : byCode.get(p[2]);
+                if (!p[2].isEmpty() && parent == null) continue;
+                NomenclatorItem existing = byCode.get(p[0]);
+                if (existing != null) { existing.setName(p[1]); updated++; }
+                else {
+                    NomenclatorItem it = items.save(new NomenclatorItem(id, parent == null ? null : parent.getId(), p[0], p[1], 0));
+                    it.setPath((parent == null ? "/" : parent.getPath()) + it.getId() + "/");
+                    byCode.put(p[0], it); created++;
+                }
+                iter.remove(); progress = true;
+            }
+        }
+        for (String[] p : pending) skipped.add("row " + p[3] + ": parent " + p[2]);
+        return new ImportResult(created, updated, skipped);
+    }
+
+    private static Integer pick(java.util.Map<String, Integer> cols, String... names) {
+        for (String n : names) if (cols.containsKey(n)) return cols.get(n);
+        return null;
+    }
+    private static String cell(List<String> row, int i) { return i < row.size() ? row.get(i).trim() : ""; }
+
     @PutMapping("/items/{itemId}") @PreAuthorize(WRITE) @Transactional
     public ItemDto updateItem(@PathVariable Long itemId, @Valid @RequestBody ItemForm f) {
         NomenclatorItem it = findItem(itemId);

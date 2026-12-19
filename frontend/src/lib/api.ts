@@ -37,6 +37,19 @@ export const api = {
   post: <T>(url: string, body?: unknown) => request<T>('POST', url, body ?? {}),
   put: <T>(url: string, body?: unknown) => request<T>('PUT', url, body ?? {}),
   del: (url: string) => request<void>('DELETE', url),
+  /** Uploads one file as multipart form data. */
+  async upload<T>(url: string, file: File): Promise<T> {
+    const token = tokenStore.get()
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch(BASE + url, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form })
+    if (!res.ok) {
+      let key = String(res.status)
+      try { const j = await res.json(); key = j.message ?? j.detail ?? key } catch { /* no body */ }
+      throw new ApiError(res.status, key)
+    }
+    return res.json() as Promise<T>
+  },
   /** Downloads a binary response (Excel export) through the browser. */
   async download(url: string, filename: string) {
     const token = tokenStore.get()

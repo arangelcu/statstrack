@@ -156,6 +156,47 @@ public class StatsService {
         return entry(uid, s.getPeriodId(), s.getEntityId());
     }
 
+    public record ImportReport(int cells, List<String> ignored, Grid grid) {}
+
+    /** Fills a draft grid from an .xlsx laid out like the export: indicator code in column A, one column per model column (matched by code or name). */
+    @Transactional
+    public ImportReport importGrid(Long uid, Long submissionId, byte[] xlsx) {
+        Submission s = submission(submissionId);
+        ModelService.Structure st = modelService.structure(version(s.getVersionId()));
+        if (models.findById(period(s.getPeriodId()).getModelId()).map(m -> m.getShape() == dev.statstrack.model.Enums.Shape.RECORDS).orElse(false))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.gridOnly");
+        List<List<String>> sheet = dev.statstrack.imports.XlsxReader.read(xlsx);
+        if (sheet.size() < 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.empty");
+        Map<String, ModelRow> rowByCode = new HashMap<>();
+        for (ModelRow r : st.rows()) rowByCode.put(r.getCode().toLowerCase(), r);
+        Map<Integer, ModelColumn> colAt = new HashMap<>();
+        List<String> ignored = new ArrayList<>();
+        List<String> head = sheet.get(0);
+        for (int i = 1; i < head.size(); i++) {
+            String h = head.get(i).trim().toLowerCase();
+            if (h.isEmpty()) continue;
+            ModelColumn match = st.columns().stream().filter(c -> c.getCode().toLowerCase().equals(h) || c.getName().toLowerCase().equals(h)).findFirst().orElse(null);
+            if (match == null) { if (i > 2) ignored.add("column " + head.get(i)); continue; }
+            if (match.getFormula() != null || match.getAccumulateOf() != null) { ignored.add("column " + head.get(i) + " (computed)"); continue; }
+            colAt.put(i, match);
+        }
+        if (colAt.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "import.missingColumns");
+        List<CellInput> inputs = new ArrayList<>();
+        for (int r = 1; r < sheet.size(); r++) {
+            List<String> row = sheet.get(r);
+            String code = row.isEmpty() ? "" : row.get(0).trim().toLowerCase();
+            if (code.isEmpty()) continue;
+            ModelRow mr = rowByCode.get(code);
+            if (mr == null) { ignored.add("row " + (r + 1) + ": " + row.get(0)); continue; }
+            for (Map.Entry<Integer, ModelColumn> e : colAt.entrySet()) {
+                if (e.getKey() >= row.size() || row.get(e.getKey()).isBlank()) continue;
+                inputs.add(new CellInput(mr.getId(), e.getValue().getId(), dev.statstrack.imports.XlsxReader.number(row.get(e.getKey()))));
+            }
+        }
+        Grid g = save(uid, submissionId, inputs);
+        return new ImportReport(inputs.size(), ignored, g);
+    }
+
     @Transactional
     public Grid transition(Long uid, Long submissionId, String action, String comment) {
         AppUser u = user(uid);

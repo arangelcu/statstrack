@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { DataTable } from '@/components/data-table/data-table'
 import { SelectField, TextField } from '@/components/fields'
 import { Button } from '@/components/ui/button'
+import { FileButton } from '@/components/file-button'
 import { Card, PageTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { api, type Nomenclator, type NomenclatorItem } from '@/lib/api'
@@ -22,6 +23,7 @@ export default function NomenclatorsPage() {
   const [form, setForm] = useState({ code: '', name: '', structure: 'LINEAR' })
   const [item, setItem] = useState({ code: '', name: '', parentId: '' })
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const fail = (e: unknown) => setError(errorMessage(e, t))
 
   const noms = useQuery({ queryKey: ['nomenclators'], queryFn: () => api.get<Nomenclator[]>('/api/nomenclators') })
@@ -30,6 +32,11 @@ export default function NomenclatorsPage() {
   const addItem = useMutation({
     mutationFn: () => api.post(`/api/nomenclators/${selected!.id}/items`, { code: item.code, name: item.name, parentId: item.parentId ? Number(item.parentId) : null }),
     onSuccess: () => { setItemOpen(false); setError(''); void qc.invalidateQueries({ queryKey: ['items', selected?.id] }) }, onError: fail,
+  })
+  const importItems = useMutation({
+    mutationFn: (f: File) => api.upload<{ created: number; updated: number; skipped: string[] }>(`/api/nomenclators/${selected!.id}/import`, f),
+    onSuccess: (r) => { setError(''); setInfo(t('import.result', { created: r.created, updated: r.updated, skipped: r.skipped.length }) + (r.skipped.length ? ` — ${r.skipped.slice(0, 5).join('; ')}` : '')); void qc.invalidateQueries({ queryKey: ['items', selected?.id] }) },
+    onError: fail,
   })
   const removeItem = useMutation({ mutationFn: (id: number) => api.del(`/api/nomenclators/items/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ['items', selected?.id] }), onError: fail })
 
@@ -51,7 +58,8 @@ export default function NomenclatorsPage() {
     {selected && (
       <Card className="mt-6">
         <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">{selected.name}</h2>
-          {admin && <Button size="sm" onClick={() => setItemOpen(true)}>{t('nomenclators.newItem')}</Button>}</div>
+          {admin && <div className="flex gap-2"><FileButton label={t('import.items')} onFile={(f) => importItems.mutate(f)} /><Button size="sm" onClick={() => setItemOpen(true)}>{t('nomenclators.newItem')}</Button></div>}</div>
+        {info && <p role="status" className="mb-2 text-sm text-muted-foreground">{info}</p>}
         <DataTable data={items.data ?? []} columns={itemCols} getRowId={(i) => String(i.id)} />
       </Card>)}
     <Dialog open={open} onOpenChange={setOpen} title={t('nomenclators.new')}>

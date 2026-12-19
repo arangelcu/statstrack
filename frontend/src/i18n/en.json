@@ -164,7 +164,12 @@
     "records.noFormulas": "A record model has no formulas or accumulations",
     "records.notRecordModel": "The model is not a record model",
     "user.passwordRequired": "Password is required",
-    "user.self": "You cannot deactivate yourself or change your own role"
+    "user.self": "You cannot deactivate yourself or change your own role",
+    "import.invalidFile": "The file is not a valid .xlsx",
+    "import.empty": "The file has no data",
+    "import.missingColumns": "Required columns are missing (code, name)",
+    "import.badNumber": "A value is not a number",
+    "import.gridOnly": "Only grid models can be imported into"
   },
   "records": {
     "add": "Add record",
@@ -200,5 +205,11 @@
     "REPORTER": "Fills data",
     "REVIEWER": "Reviews and approves",
     "VIEWER": "Read only"
+  },
+  "import": {
+    "items": "Import Excel",
+    "grid": "Import Excel",
+    "result": "Import: {{created}} created, {{updated}} updated, {{skipped}} skipped",
+    "gridResult": "Imported {{cells}} cells, {{ignored}} ignored"
   }
 }

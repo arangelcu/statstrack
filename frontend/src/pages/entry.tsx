@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom'
 import { GridView } from '@/components/grid-view'
 import { RecordsEditor } from '@/components/records-editor'
 import { Button } from '@/components/ui/button'
+import { FileButton } from '@/components/file-button'
 import { Card, PageTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api, type Grid, type RecordRow } from '@/lib/api'
@@ -35,6 +36,10 @@ export default function EntryPage() {
     mutationFn: () => api.put<Grid>(`/api/stats/submissions/${grid!.submissionId}/records`, { records: (recs ?? []).map((r) => ({ values: r.values })) }),
     onSuccess: (g) => done(g, t('entry.saved')), onError: fail,
   })
+  const importXlsx = useMutation({
+    mutationFn: (f: File) => api.upload<{ cells: number; ignored: string[]; grid: Grid }>(`/api/stats/submissions/${grid!.submissionId}/import`, f),
+    onSuccess: (r) => done(r.grid, t('import.gridResult', { cells: r.cells, ignored: r.ignored.length }) + (r.ignored.length ? ` — ${r.ignored.slice(0, 5).join('; ')}` : '')), onError: fail,
+  })
   const act = useMutation({
     mutationFn: async (a: 'submit' | 'approve' | 'return') => {
       if (Object.keys(edits).length > 0 && a === 'submit') await save.mutateAsync()
@@ -50,6 +55,7 @@ export default function EntryPage() {
   return (<>
     <PageTitle actions={<>
       {!grid.submissionId && <Button onClick={() => start.mutate()}>{t('entry.start')}</Button>}
+      {grid.editable && !isRecords && <FileButton label={t('import.grid')} onFile={(f) => importXlsx.mutate(f)} />}
       {grid.editable && <Button variant="outline" disabled={!dirty} onClick={() => (isRecords ? saveRecs.mutate() : save.mutate())}>{t('common.save')}</Button>}
       {grid.editable && <Button onClick={() => act.mutate('submit')}>{t('entry.submit')}</Button>}
     </>}>{t('entry.title')} {grid.status && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t(`status.${grid.status}`)}</span>}</PageTitle>
