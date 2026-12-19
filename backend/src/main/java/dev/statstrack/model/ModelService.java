@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ModelService {
     public record RowSpec(String code, String name, String unit, String parentCode, Aggregation aggregation) {}
-    public record ColumnSpec(String code, String name, String formula, String accumulateOf, String accumulateScope) {}
+    public record ColumnSpec(String code, String name, String formula, String accumulateOf, String accumulateScope, String dataType) {}
     public record Structure(ModelVersion version, List<ModelRow> rows, List<ModelColumn> columns) {}
 
     private final Models models; private final Versions versions; private final Rows rows; private final Columns columns;
@@ -47,8 +47,10 @@ public class ModelService {
     /** Replaces the draft structure; starts a new draft version if the latest one is already published. */
     @Transactional
     public Structure saveStructure(Long modelId, List<RowSpec> rowSpecs, List<ColumnSpec> colSpecs) {
-        model(modelId);
+        StatModel model = model(modelId);
         validate(rowSpecs, colSpecs);
+        if (model.getShape() == Shape.RECORDS && !rowSpecs.isEmpty()) throw bad("records.noRows");
+        if (model.getShape() == Shape.RECORDS && colSpecs.stream().anyMatch(c -> (c.formula() != null && !c.formula().isBlank()) || (c.accumulateOf() != null && !c.accumulateOf().isBlank()))) throw bad("records.noFormulas");
         ModelVersion draft = latest(modelId).filter(v -> v.getStatus() == VersionStatus.DRAFT).orElseGet(() -> {
             int next = latest(modelId).map(v -> v.getNumber() + 1).orElse(1);
             return versions.save(new ModelVersion(modelId, next));
@@ -84,6 +86,7 @@ public class ModelService {
                 mc.setAccumulateOf(c.accumulateOf());
                 mc.setAccumulateScope(java.util.Set.of("ALL", "PREV_YEAR").contains(c.accumulateScope()) ? c.accumulateScope() : "YEAR");
             }
+            mc.setDataType(c.dataType() != null && java.util.Set.of("TEXT", "DATE").contains(c.dataType()) ? c.dataType() : "NUMBER");
             mc.setSortOrder(order++);
             columns.save(mc);
         }
@@ -95,7 +98,8 @@ public class ModelService {
         ModelVersion v = latest(modelId).filter(x -> x.getStatus() == VersionStatus.DRAFT)
             .orElseThrow(() -> bad("version.noDraft"));
         Structure s = structure(v);
-        if (s.rows().isEmpty() || s.columns().isEmpty()) throw bad("version.empty");
+        boolean records = model(modelId).getShape() == Shape.RECORDS;
+        if ((!records && s.rows().isEmpty()) || s.columns().isEmpty()) throw bad("version.empty");
         v.setStatus(VersionStatus.PUBLISHED);
         v.setPublishedAt(LocalDateTime.now());
         return v;

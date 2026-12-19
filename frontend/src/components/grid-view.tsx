@@ -18,7 +18,7 @@ const EditContext = createContext<EditState>(null!)
 function ValueCell({ row, col }: { row: RowInfo; col: ColInfo }) {
   const { grid, edits, onEdit } = useContext(EditContext)
   const stored = grid.values[row.code]?.[col.code]
-  if (grid.editable && onEdit && !col.formula) {
+  if (grid.editable && onEdit && !col.formula && !col.accumulateOf) {
     const key = `${row.id}:${col.id}`
     return <Input className="h-8 w-28 text-right" inputMode="decimal" value={edits[key] ?? (stored ?? '').toString()}
                   onChange={(e) => onEdit(row.id, col.id, e.target.value)} aria-label={`${row.name} ${col.name}`} />

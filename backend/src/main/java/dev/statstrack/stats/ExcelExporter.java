@@ -21,6 +21,20 @@ public final class ExcelExporter {
             head.setFillPattern(FillPatternType.SOLID_FOREGROUND);
             CellStyle num = wb.createCellStyle(); num.setDataFormat(wb.createDataFormat().getFormat("#,##0.00"));
 
+            if ("RECORDS".equals(grid.shape())) {
+                Row hr = sheet.createRow(0);
+                cell(hr, 0, head).setCellValue("Column"); cell(hr, 1, head).setCellValue("Total");
+                int rr = 1;
+                for (Map.Entry<String, BigDecimal> e : grid.recordTotals().entrySet()) {
+                    Row row = sheet.createRow(rr++);
+                    String label = e.getKey().equals("__count") ? "Records" : grid.columns().stream().filter(c -> c.code().equals(e.getKey())).map(ColInfo::name).findFirst().orElse(e.getKey());
+                    row.createCell(0).setCellValue(label);
+                    Cell c = row.createCell(1); c.setCellValue(e.getValue().doubleValue()); c.setCellStyle(num);
+                }
+                sheet.autoSizeColumn(0); sheet.autoSizeColumn(1);
+                wb.write(out);
+                return out.toByteArray();
+            }
             Row h = sheet.createRow(0);
             String[] fixed = {"Code", "Indicator", "Unit"};
             for (int i = 0; i < fixed.length; i++) cell(h, i, head).setCellValue(fixed[i]);

@@ -12,5 +12,6 @@ public class StatModel {
     private String code;
     private String name;
     @Enumerated(EnumType.STRING) private Periodicity periodicity;
+    @Enumerated(EnumType.STRING) private Enums.Shape shape = Enums.Shape.GRID;
     public StatModel(String code, String name, Periodicity p) { this.code = code; this.name = name; this.periodicity = p; }
 }

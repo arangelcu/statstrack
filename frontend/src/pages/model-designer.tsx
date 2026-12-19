@@ -11,10 +11,10 @@ import { api, type Entity, type Period, type StatModel } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 
 interface RowSpec { code: string; name: string; unit: string; parentCode: string; aggregation: string }
-interface ColSpec { code: string; name: string; formula: string }
+interface ColSpec { code: string; name: string; formula: string; accumulateOf: string; accumulateScope: string }
 interface Structure { versionId: number; number: number; status: 'DRAFT' | 'PUBLISHED'
   rows: { id: number; parentId: number | null; code: string; name: string; unit: string | null; aggregation: string }[]
-  columns: { code: string; name: string; formula: string | null }[] }
+  columns: { code: string; name: string; formula: string | null; accumulateOf: string | null; accumulateScope: string | null }[] }
 interface Assignment { id: number; entityId: number; mode: 'SELF' | 'DESCENDANTS' }
 
 const AGGS = ['SUM', 'AVG', 'MIN', 'MAX', 'NONE']
@@ -37,14 +37,14 @@ export default function ModelDesigner() {
     if (!s) return
     const codeById = new Map(s.rows.map((r) => [r.id, r.code]))
     setRows(s.rows.map((r) => ({ code: r.code, name: r.name, unit: r.unit ?? '', parentCode: r.parentId ? codeById.get(r.parentId) ?? '' : '', aggregation: r.aggregation })))
-    setCols(s.columns.map((c) => ({ code: c.code, name: c.name, formula: c.formula ?? '' })))
+    setCols(s.columns.map((c) => ({ code: c.code, name: c.name, formula: c.formula ?? '', accumulateOf: c.accumulateOf ?? '', accumulateScope: c.accumulateScope ?? 'YEAR' })))
   }, [structure.data])
 
   const fail = (e: unknown) => setMsg(errorMessage(e, t))
   const save = useMutation({
     mutationFn: () => api.put<Structure>(`/api/models/${id}/structure`, {
       rows: rows.map((r) => ({ ...r, unit: r.unit || null, parentCode: r.parentCode || null })),
-      columns: cols.map((c) => ({ ...c, formula: c.formula || null })),
+      columns: cols.map((c) => ({ ...c, formula: c.formula || null, accumulateOf: c.accumulateOf || null, accumulateScope: c.accumulateOf ? c.accumulateScope : null })),
     }),
     onSuccess: () => { setMsg(t('entry.saved')); void qc.invalidateQueries({ queryKey: ['structure', id] }) }, onError: fail,
   })
@@ -56,6 +56,8 @@ export default function ModelDesigner() {
 
   const [period, setPeriod] = useState({ label: '', startDate: '', endDate: '', dueDate: '' })
   const openPeriod = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods`, { ...period, dueDate: period.dueDate || null }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
+  const [gen, setGen] = useState({ from: '', to: '' })
+  const generate = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods/generate`, { from: gen.from, to: gen.to, dueDays: 5 }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
   const closePeriod = useMutation({ mutationFn: (pid: number) => api.put(`/api/models/periods/${pid}/close`), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }) })
 
   const entityName = (eid: number) => entities.data?.find((e) => e.id === eid)?.name ?? eid
@@ -83,12 +85,21 @@ export default function ModelDesigner() {
 
     <Card className="mb-4">
       <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{t('models.columns')}</h2>
-        <Button size="sm" variant="outline" onClick={() => setCols([...cols, { code: '', name: '', formula: '' }])}><Plus size={14} />{t('models.addColumn')}</Button></div>
+        <Button size="sm" variant="outline" onClick={() => setCols([...cols, { code: '', name: '', formula: '', accumulateOf: '', accumulateScope: 'YEAR' }])}><Plus size={14} />{t('models.addColumn')}</Button></div>
       <div className="flex flex-col gap-2">{cols.map((c, i) => (
-        <div key={i} className="grid grid-cols-[8rem_1fr_1fr_2rem] gap-2">
+        <div key={i} className="grid grid-cols-[8rem_1fr_1fr_9rem_7rem_2rem] gap-2">
           <Input placeholder={t('common.code')} value={c.code} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} />
           <Input placeholder={t('common.name')} value={c.name} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-          <Input placeholder={`${t('models.formula')}: [REAL] / [PLAN] * 100`} value={c.formula} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, formula: e.target.value } : x))} />
+          <Input placeholder={`${t('models.formula')}: [REAL] / [PLAN] * 100`} value={c.formula} disabled={!!c.accumulateOf} onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, formula: e.target.value } : x))} />
+          <select aria-label={t('models.accumulateOf')} className="rounded-md border border-border bg-card px-1 text-sm" value={c.accumulateOf}
+            onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, accumulateOf: e.target.value, formula: e.target.value ? '' : x.formula } : x))}>
+            <option value="">{t('models.accumulateNone')}</option>
+            {cols.filter((o, j) => j !== i && o.code && !o.accumulateOf).map((o) => <option key={o.code} value={o.code}>{o.code}</option>)}
+          </select>
+          <select aria-label={t('models.scope')} className="rounded-md border border-border bg-card px-1 text-sm" value={c.accumulateScope} disabled={!c.accumulateOf}
+            onChange={(e) => setCols(cols.map((x, j) => j === i ? { ...x, accumulateScope: e.target.value } : x))}>
+            <option value="YEAR">{t('models.scopeYEAR')}</option><option value="ALL">{t('models.scopeALL')}</option><option value="PREV_YEAR">{t('models.scopePREV_YEAR')}</option>
+          </select>
           <Button size="icon" variant="ghost" aria-label={t('common.delete')} onClick={() => setCols(cols.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
         </div>))}</div>
     </Card>
@@ -117,6 +128,11 @@ export default function ModelDesigner() {
           <DateField label={t('models.end')} value={period.endDate} onChange={(v) => setPeriod({ ...period, endDate: v })} />
         </div>
         <Button className="mt-2" disabled={!period.label || !period.startDate || !period.endDate} onClick={() => openPeriod.mutate()}>{t('models.openPeriod')}</Button>
+        <div className="mt-4 grid grid-cols-[1fr_1fr_auto] items-end gap-2 border-t border-border pt-3">
+          <DateField label={t('models.start')} value={gen.from} onChange={(v) => setGen({ ...gen, from: v })} />
+          <DateField label={t('models.end')} value={gen.to} onChange={(v) => setGen({ ...gen, to: v })} />
+          <Button variant="outline" disabled={!gen.from || !gen.to} onClick={() => generate.mutate()}>{t('models.generate')}</Button>
+        </div>
       </Card>
     </div>
   </>)

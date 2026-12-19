@@ -18,10 +18,10 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/models")
 public class ModelController {
-    public record ModelDto(Long id, String code, String name, Periodicity periodicity) {}
-    public record ModelForm(@NotBlank String code, @NotBlank String name, @NotNull Periodicity periodicity) {}
+    public record ModelDto(Long id, String code, String name, Periodicity periodicity, Shape shape) {}
+    public record ModelForm(@NotBlank String code, @NotBlank String name, @NotNull Periodicity periodicity, Shape shape) {}
     public record RowDto(Long id, Long parentId, String code, String name, String unit, Aggregation aggregation) {}
-    public record ColumnDto(Long id, String code, String name, String formula, String accumulateOf, String accumulateScope) {}
+    public record ColumnDto(Long id, String code, String name, String formula, String accumulateOf, String accumulateScope, String dataType) {}
     public record StructureDto(Long versionId, int number, VersionStatus status, List<RowDto> rows, List<ColumnDto> columns) {}
     public record StructureForm(@NotNull List<RowSpec> rows, @NotNull List<ColumnSpec> columns) {}
     public record AssignmentDto(Long id, Long entityId, AssignMode mode) {}
@@ -44,7 +44,9 @@ public class ModelController {
     @PostMapping @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
     public ModelDto create(@Valid @RequestBody ModelForm f) {
         if (models.existsByCode(f.code())) throw new ResponseStatusException(HttpStatus.CONFLICT, "code.duplicate");
-        return dto(models.save(new StatModel(f.code(), f.name(), f.periodicity())));
+        StatModel m = new StatModel(f.code(), f.name(), f.periodicity());
+        if (f.shape() != null) m.setShape(f.shape());
+        return dto(models.save(m));
     }
 
     @GetMapping("/{id}")
@@ -120,11 +122,11 @@ public class ModelController {
         return dto(p);
     }
 
-    private static ModelDto dto(StatModel m) { return new ModelDto(m.getId(), m.getCode(), m.getName(), m.getPeriodicity()); }
+    private static ModelDto dto(StatModel m) { return new ModelDto(m.getId(), m.getCode(), m.getName(), m.getPeriodicity(), m.getShape()); }
     private static PeriodDto dto(Period p) { return new PeriodDto(p.getId(), p.getModelId(), p.getLabel(), p.getStartDate(), p.getEndDate(), p.getDueDate(), p.getStatus()); }
     private static StructureDto toDto(Structure s) {
         return new StructureDto(s.version().getId(), s.version().getNumber(), s.version().getStatus(),
             s.rows().stream().map(r -> new RowDto(r.getId(), r.getParentId(), r.getCode(), r.getName(), r.getUnit(), r.getAggregation())).toList(),
-            s.columns().stream().map(c -> new ColumnDto(c.getId(), c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf(), c.getAccumulateScope())).toList());
+            s.columns().stream().map(c -> new ColumnDto(c.getId(), c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf(), c.getAccumulateScope(), c.getDataType())).toList());
     }
 }

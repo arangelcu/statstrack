@@ -26,6 +26,9 @@ class StatsFlowIntegrationTest {
     private String json(String token, String url) throws Exception {
         return mvc.perform(get(url).header("Authorization", token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     }
+    private String modelId(String token, String code) throws Exception {
+        return json(token, "/api/models").replaceAll(".*?\"id\":(\\d+),\"code\":\"" + code + "\".*", "$1");
+    }
     private static String num(String json, String key) { return json.replaceAll(".*?\"" + key + "\":(\\d+).*", "$1"); }
 
     @Test
@@ -33,7 +36,7 @@ class StatsFlowIntegrationTest {
         String admin = login("admin");
         String corp = login("corp"), north = login("north"), south = login("south");
 
-        String periods = json(admin, "/api/models/" + num(json(admin, "/api/models"), "id") + "/periods");
+        String periods = json(admin, "/api/models/" + modelId(admin, "MILK") + "/periods");
         String periodId = num(periods, "id");
         String entities = json(admin, "/api/entities");
         String northId = entities.replaceAll(".*?\"id\":(\\d+),[^}]*\"code\":\"NORTH\".*", "$1");
@@ -60,7 +63,7 @@ class StatsFlowIntegrationTest {
         org.junit.jupiter.api.Assertions.assertTrue(xlsx.length > 1000 && xlsx[0] == 'P' && xlsx[1] == 'K');
 
         // year-to-date columns: open the next month, north reports 100 real / 1000 plan; YTD adds the previous month
-        String modelId = num(json(admin, "/api/models"), "id");
+        String modelId = modelId(admin, "MILK");
         mvc.perform(post("/api/models/" + modelId + "/periods").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
             .content("{\"label\":\"2026-12\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}")).andExpect(status().isCreated());
         String decPeriod = json(admin, "/api/models/" + modelId + "/periods").replaceAll(".*?\"id\":(\\d+),[^}]*\"label\":\"2026-12\".*", "$1");
@@ -98,5 +101,38 @@ class StatsFlowIntegrationTest {
 
     private static long id(String grid, String code) {
         return Long.parseLong(grid.replaceAll(".*?\"id\":(\\d+),[^}]*\"code\":\"" + code + "\".*", "$1"));
+    }
+
+    @Test
+    void recordModelsCountRecordsAndSumNumericColumns() throws Exception {
+        String admin = login("admin"), corp = login("corp"), north = login("north"), south = login("south");
+        String periodId = num(json(admin, "/api/models/" + modelId(admin, "INCIDENTS") + "/periods"), "id");
+        String entities = json(admin, "/api/entities");
+        String northId = entities.replaceAll(".*?\"id\":(\\d+),[^}]*\"code\":\"NORTH\".*", "$1");
+        String southId = entities.replaceAll(".*?\"id\":(\\d+),[^}]*\"code\":\"SOUTH\".*", "$1");
+        String rootId = entities.replaceAll(".*?\"id\":(\\d+),[^}]*\"code\":\"CORP\".*", "$1");
+
+        report(north, periodId, northId, "{\"records\":[{\"values\":{\"WHAT\":\"Pump failure\",\"WHEN\":\"2026-11-03\",\"COST\":\"120.50\"}},{\"values\":{\"WHAT\":\"Fence\",\"COST\":\"80\"}}]}");
+        report(south, periodId, southId, "{\"records\":[{\"values\":{\"WHAT\":\"Flood\",\"COST\":\"300\"}}]}");
+
+        mvc.perform(get("/api/stats/summary").param("periodId", periodId).param("entityId", rootId).header("Authorization", corp))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.shape").value("RECORDS"))
+            .andExpect(jsonPath("$.recordTotals.__count").value(3.0))
+            .andExpect(jsonPath("$.recordTotals.COST").value(500.5));
+        mvc.perform(get("/api/stats/entry").param("periodId", periodId).param("entityId", northId).header("Authorization", north))
+            .andExpect(jsonPath("$.records.length()").value(2))
+            .andExpect(jsonPath("$.records[0].values.COST").value("120.5"));
+    }
+
+    private void report(String token, String periodId, String entityId, String body) throws Exception {
+        String grid = mvc.perform(post("/api/stats/entry/start").param("periodId", periodId).param("entityId", entityId).header("Authorization", token))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String sub = num(grid, "submissionId");
+        // values that do not match the column type are rejected
+        mvc.perform(put("/api/stats/submissions/" + sub + "/records").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"records\":[{\"values\":{\"COST\":\"abc\"}}]}")).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/stats/submissions/" + sub + "/records").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/stats/submissions/" + sub + "/submit").header("Authorization", token)).andExpect(status().isOk());
     }
 }

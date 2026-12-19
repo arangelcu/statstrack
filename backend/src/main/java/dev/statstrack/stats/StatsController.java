@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 public class StatsController {
     public record SaveForm(@NotNull List<CellInput> cells) {}
     public record ReviewForm(String comment) {}
+    public record RecordsForm(@NotNull List<RecordInput> records) {}
 
     private final StatsService service;
     public StatsController(StatsService service) { this.service = service; }
@@ -37,6 +38,11 @@ public class StatsController {
     @PutMapping("/submissions/{id}/values")
     public Grid save(@AuthenticationPrincipal Jwt t, @PathVariable Long id, @RequestBody SaveForm f) {
         return service.save(uid(t), id, f.cells());
+    }
+
+    @PutMapping("/submissions/{id}/records")
+    public Grid saveRecords(@AuthenticationPrincipal Jwt t, @PathVariable Long id, @RequestBody RecordsForm f) {
+        return service.saveRecords(uid(t), id, f.records());
     }
 
     @PostMapping("/submissions/{id}/submit")

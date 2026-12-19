@@ -69,14 +69,27 @@ public class DemoDataSeeder implements ApplicationRunner {
                 new RowSpec("MILK_L", "Milk produced", "L", null, Aggregation.SUM),
                 new RowSpec("COWS", "Cows in production", "heads", null, Aggregation.SUM),
                 new RowSpec("PRICE", "Average sale price", "USD/L", null, Aggregation.AVG)),
-                List.of(new ColumnSpec("PLAN", "Plan", null, null, null), new ColumnSpec("REAL", "Real", null, null, null),
-                        new ColumnSpec("PCT", "% compliance", "[REAL] / [PLAN] * 100", null, null),
-                        new ColumnSpec("REAL_YTD", "Real YTD", null, "REAL", "YEAR"),
-                        new ColumnSpec("PLAN_YTD", "Plan YTD", null, "PLAN", "YEAR"),
-                        new ColumnSpec("PCT_YTD", "% YTD", "[REAL_YTD] / [PLAN_YTD] * 100", null, null),
-                        new ColumnSpec("REAL_LY", "Real same month last year", null, "REAL", "PREV_YEAR")));
+                List.of(new ColumnSpec("PLAN", "Plan", null, null, null, null), new ColumnSpec("REAL", "Real", null, null, null, null),
+                        new ColumnSpec("PCT", "% compliance", "[REAL] / [PLAN] * 100", null, null, null),
+                        new ColumnSpec("REAL_YTD", "Real YTD", null, "REAL", "YEAR", null),
+                        new ColumnSpec("PLAN_YTD", "Plan YTD", null, "PLAN", "YEAR", null),
+                        new ColumnSpec("PCT_YTD", "% YTD", "[REAL_YTD] / [PLAN_YTD] * 100", null, null, null),
+                        new ColumnSpec("REAL_LY", "Real same month last year", null, "REAL", "PREV_YEAR", null)));
             modelService.publish(m.getId());
             assignments.save(new Assignment(m.getId(), root.getId(), AssignMode.DESCENDANTS));
+            StatModel inc = new StatModel("INCIDENTS", "Incident log", Periodicity.M);
+            inc.setShape(Shape.RECORDS);
+            inc = models.save(inc);
+            modelService.saveStructure(inc.getId(), List.of(), List.of(
+                new ColumnSpec("WHAT", "Description", null, null, null, "TEXT"),
+                new ColumnSpec("WHEN", "Date", null, null, null, "DATE"),
+                new ColumnSpec("COST", "Cost (USD)", null, null, null, "NUMBER")));
+            modelService.publish(inc.getId());
+            assignments.save(new Assignment(inc.getId(), root.getId(), AssignMode.DESCENDANTS));
+            Period ip = new Period();
+            ip.setModelId(inc.getId()); ip.setLabel("2026-11");
+            ip.setStartDate(LocalDate.of(2026, 11, 1)); ip.setEndDate(LocalDate.of(2026, 11, 30)); ip.setDueDate(LocalDate.of(2026, 12, 5));
+            periods.save(ip);
             Period p = new Period();
             p.setModelId(m.getId()); p.setLabel("2026-11");
             p.setStartDate(LocalDate.of(2026, 11, 1)); p.setEndDate(LocalDate.of(2026, 11, 30)); p.setDueDate(LocalDate.of(2026, 12, 5));

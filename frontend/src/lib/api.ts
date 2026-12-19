@@ -60,7 +60,7 @@ export interface NomenclatorItem { id: number; nomenclatorId: number; parentId: 
 export interface StatModel { id: number; code: string; name: string; periodicity: string }
 export interface Period { id: number; modelId: number; label: string; startDate: string; endDate: string; dueDate: string | null; status: 'OPEN' | 'CLOSED' }
 export interface RowInfo { id: number; parentId: number | null; code: string; name: string; unit: string | null; level: number }
-export interface ColInfo { id: number; code: string; name: string; formula: string | null }
+export interface ColInfo { id: number; code: string; name: string; formula: string | null; accumulateOf: string | null }
 export type SubmissionStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED'
 export interface Grid {
   modelId: number; periodId: number; entityId: number; submissionId: number | null; status: SubmissionStatus | null

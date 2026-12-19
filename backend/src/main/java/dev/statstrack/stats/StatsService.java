@@ -21,22 +21,26 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class StatsService {
     public record RowInfo(Long id, Long parentId, String code, String name, String unit, int level) {}
-    public record ColInfo(Long id, String code, String name, String formula, String accumulateOf) {}
+    public record ColInfo(Long id, String code, String name, String formula, String accumulateOf, String dataType) {}
+    public record RecordRow(Long id, Map<String, String> values) {}
+    public record RecordInput(Map<String, String> values) {}
     public record Grid(Long modelId, Long periodId, Long entityId, Long submissionId, SubmissionStatus status, String comment,
                        boolean editable, List<RowInfo> rows, List<ColInfo> columns,
-                       Map<String, Map<String, BigDecimal>> values, int contributors) {}
+                       Map<String, Map<String, BigDecimal>> values, int contributors,
+                       String shape, List<RecordRow> records, Map<String, BigDecimal> recordTotals) {}
     public record CellInput(Long rowId, Long columnId, BigDecimal value) {}
     public record InboxItem(Long modelId, String modelCode, String modelName, Long periodId, String periodLabel,
                             Long entityId, String entityName, SubmissionStatus status) {}
 
     private final Models models; private final Periods periods; private final Submissions submissions; private final Cells cells;
     private final Rows rows; private final Columns columns; private final Assignments assignments;
+    private final Records records; private final RecordValues recordValues;
     private final OrgEntityRepository entities; private final AppUserRepository users; private final ModelService modelService;
 
     public StatsService(Models models, Periods periods, Submissions submissions, Cells cells, Rows rows, Columns columns,
-                        Assignments assignments, OrgEntityRepository entities, AppUserRepository users, ModelService modelService) {
+                        Assignments assignments, Records records, RecordValues recordValues, OrgEntityRepository entities, AppUserRepository users, ModelService modelService) {
         this.models = models; this.periods = periods; this.submissions = submissions; this.cells = cells; this.rows = rows;
-        this.columns = columns; this.assignments = assignments; this.entities = entities; this.users = users; this.modelService = modelService;
+        this.columns = columns; this.assignments = assignments; this.records = records; this.recordValues = recordValues; this.entities = entities; this.users = users; this.modelService = modelService;
     }
 
     // ---- access ---------------------------------------------------------------------------------------------
@@ -83,13 +87,16 @@ public class StatsService {
         ModelVersion v = sub.map(s -> version(s.getVersionId()))
             .orElseGet(() -> modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished")));
         ModelService.Structure st = modelService.structure(v);
-        Calc calc = calculate(p, Set.of(entityId), EnumSet.allOf(SubmissionStatus.class), true, st);
-        Map<String, Map<String, BigDecimal>> values = calc.values();
+        boolean recordShape = models.findById(p.getModelId()).map(m -> m.getShape() == Shape.RECORDS).orElse(false);
+        Map<String, Map<String, BigDecimal>> values = recordShape ? new LinkedHashMap<>()
+            : calculate(p, Set.of(entityId), EnumSet.allOf(SubmissionStatus.class), true, st).values();
+        List<RecordRow> recs = recordShape && sub.isPresent() ? recordRows(sub.get().getId(), st) : null;
         boolean editable = sub.isPresent() && canFill(u, e) && p.getStatus() == PeriodStatus.OPEN
             && (sub.get().getStatus() == SubmissionStatus.DRAFT || sub.get().getStatus() == SubmissionStatus.RETURNED);
         return new Grid(p.getModelId(), p.getId(), entityId, sub.map(Submission::getId).orElse(null),
             sub.map(Submission::getStatus).orElse(null), sub.map(Submission::getComment).orElse(null), editable,
-            rowInfos(st), colInfos(st), values, sub.isPresent() ? 1 : 0);
+            rowInfos(st), colInfos(st), values, sub.isPresent() ? 1 : 0,
+            recordShape ? "RECORDS" : "GRID", recs, null);
     }
 
     /** Starts (or returns) the entity's draft for a period. */
@@ -191,10 +198,12 @@ public class StatsService {
         ModelVersion v = modelService.published(p.getModelId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished"));
         ModelService.Structure target = modelService.structure(v);
         Set<Long> subtree = entities.findByPathStartingWithOrderByPath(root.getPath()).stream().map(OrgEntity::getId).collect(Collectors.toSet());
+        boolean recordShape = models.findById(p.getModelId()).map(m -> m.getShape() == Shape.RECORDS).orElse(false);
+        if (recordShape) return recordSummary(p, entityId, subtree, target);
         Calc calc = calculate(p, subtree, EnumSet.of(SubmissionStatus.SUBMITTED, SubmissionStatus.APPROVED), false, target);
         Map<String, Map<String, BigDecimal>> values = calc.values();
         List<Submission> subs = calc.submissions();
-        return new Grid(p.getModelId(), p.getId(), entityId, null, null, null, false, rowInfos(target), colInfos(target), values, subs.size());
+        return new Grid(p.getModelId(), p.getId(), entityId, null, null, null, false, rowInfos(target), colInfos(target), values, subs.size(), "GRID", null, null);
     }
 
     static BigDecimal aggregate(Aggregation a, List<BigDecimal> xs) {
@@ -209,6 +218,79 @@ public class StatsService {
     }
 
     // ---- helpers --------------------------------------------------------------------------------------------
+
+    // ---- record-shaped models (free rows) -------------------------------------------------------------------
+
+    private List<RecordRow> recordRows(Long submissionId, ModelService.Structure st) {
+        List<SubmissionRecord> recs = records.findBySubmissionIdOrderByPosition(submissionId);
+        if (recs.isEmpty()) return List.of();
+        Map<Long, ModelColumn> cols = st.columns().stream().collect(Collectors.toMap(ModelColumn::getId, c -> c));
+        Map<Long, Map<String, String>> byRecord = new HashMap<>();
+        for (RecordValue v : recordValues.findByRecordIdIn(recs.stream().map(SubmissionRecord::getId).toList())) {
+            ModelColumn c = cols.get(v.getColumnId());
+            if (c == null) continue;
+            String text = v.getValueNumber() != null ? v.getValueNumber().stripTrailingZeros().toPlainString() : v.getValueText();
+            if (text != null) byRecord.computeIfAbsent(v.getRecordId(), k -> new LinkedHashMap<>()).put(c.getCode(), text);
+        }
+        return recs.stream().map(r -> new RecordRow(r.getId(), byRecord.getOrDefault(r.getId(), Map.of()))).toList();
+    }
+
+    /** Replaces all records of a draft submission. Values are validated against each column's data type. */
+    @Transactional
+    public Grid saveRecords(Long uid, Long submissionId, List<RecordInput> inputs) {
+        AppUser u = user(uid);
+        Submission s = submission(submissionId);
+        Period p = period(s.getPeriodId());
+        OrgEntity e = entity(s.getEntityId());
+        if (!canFill(u, e)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (p.getStatus() != PeriodStatus.OPEN) throw new ResponseStatusException(HttpStatus.CONFLICT, "period.closed");
+        if (s.getStatus() != SubmissionStatus.DRAFT && s.getStatus() != SubmissionStatus.RETURNED) throw new ResponseStatusException(HttpStatus.CONFLICT, "submission.locked");
+        if (models.findById(p.getModelId()).map(m -> m.getShape() != Shape.RECORDS).orElse(true)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "records.notRecordModel");
+        ModelService.Structure st = modelService.structure(version(s.getVersionId()));
+        Map<String, ModelColumn> byCode = st.columns().stream().collect(Collectors.toMap(ModelColumn::getCode, c -> c));
+        List<SubmissionRecord> old = records.findBySubmissionIdOrderByPosition(s.getId());
+        if (!old.isEmpty()) { recordValues.deleteByRecordIdIn(old.stream().map(SubmissionRecord::getId).toList()); recordValues.flush(); records.deleteBySubmissionId(s.getId()); records.flush(); }
+        int pos = 0;
+        for (RecordInput in : inputs) {
+            SubmissionRecord r = records.save(new SubmissionRecord(s.getId(), pos++));
+            for (Map.Entry<String, String> en : in.values().entrySet()) {
+                ModelColumn c = byCode.get(en.getKey());
+                String raw = en.getValue() == null ? "" : en.getValue().trim();
+                if (c == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.invalid");
+                if (raw.isEmpty()) continue;
+                try {
+                    switch (c.getDataType()) {
+                        case "NUMBER" -> recordValues.save(new RecordValue(r.getId(), c.getId(), new BigDecimal(raw).setScale(4, RoundingMode.HALF_UP), null));
+                        case "DATE" -> recordValues.save(new RecordValue(r.getId(), c.getId(), null, java.time.LocalDate.parse(raw).toString()));
+                        default -> recordValues.save(new RecordValue(r.getId(), c.getId(), null, raw.length() > 500 ? raw.substring(0, 500) : raw));
+                    }
+                } catch (NumberFormatException | java.time.format.DateTimeParseException ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "record.value.invalid");
+                }
+            }
+        }
+        s.setStatus(SubmissionStatus.DRAFT);
+        return entry(uid, s.getPeriodId(), s.getEntityId());
+    }
+
+    /** Parent view of a record model: how many records the subtree reported and the sum of each numeric column. */
+    private Grid recordSummary(Period p, Long entityId, Set<Long> subtree, ModelService.Structure st) {
+        List<Submission> subs = submissions.findByPeriodId(p.getId()).stream()
+            .filter(s -> subtree.contains(s.getEntityId()) && (s.getStatus() == SubmissionStatus.SUBMITTED || s.getStatus() == SubmissionStatus.APPROVED)).toList();
+        Map<String, BigDecimal> totals = new LinkedHashMap<>();
+        totals.put("__count", BigDecimal.ZERO);
+        Map<Long, ModelColumn> numeric = new HashMap<>();
+        for (ModelColumn c : st.columns()) if ("NUMBER".equals(c.getDataType())) { numeric.put(c.getId(), c); totals.put(c.getCode(), BigDecimal.ZERO); }
+        if (!subs.isEmpty()) {
+            List<SubmissionRecord> recs = records.findBySubmissionIdIn(subs.stream().map(Submission::getId).toList());
+            totals.put("__count", BigDecimal.valueOf(recs.size()));
+            if (!recs.isEmpty()) for (RecordValue v : recordValues.findByRecordIdIn(recs.stream().map(SubmissionRecord::getId).toList())) {
+                ModelColumn c = numeric.get(v.getColumnId());
+                if (c != null && v.getValueNumber() != null) totals.merge(c.getCode(), v.getValueNumber(), BigDecimal::add);
+            }
+        }
+        return new Grid(p.getModelId(), p.getId(), entityId, null, null, null, false, List.of(), colInfos(st), Map.of(), subs.size(), "RECORDS", null, totals);
+    }
 
     private record Calc(Map<String, Map<String, BigDecimal>> values, List<Submission> submissions) {}
 
@@ -303,7 +385,7 @@ public class StatsService {
         }).toList();
     }
     private List<ColInfo> colInfos(ModelService.Structure st) {
-        return st.columns().stream().map(c -> new ColInfo(c.getId(), c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf())).toList();
+        return st.columns().stream().map(c -> new ColInfo(c.getId(), c.getCode(), c.getName(), c.getFormula(), c.getAccumulateOf(), c.getDataType())).toList();
     }
     private Period period(Long id) { return periods.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "period.notFound")); }
     private Submission submission(Long id) { return submissions.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)); }

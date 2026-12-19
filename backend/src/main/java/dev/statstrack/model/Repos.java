@@ -42,4 +42,14 @@ public final class Repos {
         List<CellValue> findBySubmissionId(Long submissionId);
         List<CellValue> findBySubmissionIdIn(Collection<Long> submissionIds);
     }
+
+    public interface Records extends JpaRepository<SubmissionRecord, Long> {
+        List<SubmissionRecord> findBySubmissionIdOrderByPosition(Long submissionId);
+        List<SubmissionRecord> findBySubmissionIdIn(Collection<Long> submissionIds);
+        void deleteBySubmissionId(Long submissionId);
+    }
+    public interface RecordValues extends JpaRepository<RecordValue, Long> {
+        List<RecordValue> findByRecordIdIn(Collection<Long> recordIds);
+        void deleteByRecordIdIn(Collection<Long> recordIds);
+    }
 }
