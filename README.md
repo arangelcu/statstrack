@@ -8,12 +8,13 @@ Configurable statistical models, filled in by the leaves of an organization tree
 
 | Module | Highlights |
 | --- | --- |
-| Security | Tenant-aware JWT login, roles (`SUPERADMIN`, `ADMIN`, `REPORTER`, `VIEWER`), per-entity scope |
-| Nomenclators | Linear lists and trees (code, name, order, path) |
+| Security | Tenant-aware JWT login, roles (`SUPERADMIN`, `ADMIN`, `REPORTER`, `VIEWER`), **per-entity access scopes** (fills data / reviews and approves / read only, optionally with descendants), user administration page, tenant creation for superadmins |
+| Nomenclators | Linear lists and trees (code, name, order, path), **bulk import from Excel** (code, name, parent code; children may come before parents) |
 | Entities | Organization tree with types; branches can be moved (materialized paths are rewritten) |
-| Configuration | Versioned models (draft → published), indicator/category designer, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods (opened by hand or generated for a date range) |
+| Configuration | Versioned models (draft → published), indicator/category designer, **generate the indicator rows from a nomenclator** keeping its hierarchy, formulas, aggregation per row (`SUM`, `AVG`, `MIN`, `MAX`), assignment to an entity or to it and all descendants, periods (opened by hand or generated for a date range) |
 | Model types | Two independent axes: **shape** (grid of indicators × categories, or free **records** with typed fields) and **periodicity** (daily, weekly, monthly, quarterly, annual). Grids support plan vs. actual with `% compliance` formulas, **year-to-date / all-time accumulated columns** and **same period last year** comparatives. The parent of a record model sees the record count and the sum of every numeric field. |
-| Statistical management | Inbox of pending models, editable grid, Draft → Submitted → Approved/Returned workflow, consolidated summary of any subtree, Excel export |
+| Statistical management | Inbox of pending models, editable grid, Draft → Submitted → Approved/Returned workflow, consolidated summary of any subtree, Excel export and **Excel import** into a draft grid (same layout as the export; computed columns are ignored) |
+| Change history | Every successful write is recorded with who did it, and every cell change keeps its before/after value. Admins browse it on the History page |
 
 ## Run it
 
@@ -41,7 +42,7 @@ Design decisions are in [`docs/adr`](docs/adr).
 
 ## Roadmap
 
-Nomenclator-driven rows, per-entity role assignments, event models (no calendar), import from Excel, change history, daily view rolled up to months.
+Event models (no calendar), daily view rolled up to months, import into record models, frontend tests.
 
 ## License
 

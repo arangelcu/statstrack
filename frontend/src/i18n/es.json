@@ -10,7 +10,8 @@
     "nomenclators": "Nomencladores",
     "models": "Modelos",
     "logout": "Salir",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "audit": "Historial"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -211,5 +212,16 @@
     "grid": "Importar Excel",
     "result": "Importación: {{created}} creados, {{updated}} actualizados, {{skipped}} omitidos",
     "gridResult": "Importadas {{cells}} celdas, {{ignored}} ignoradas"
+  },
+  "audit": {
+    "title": "Historial de cambios",
+    "when": "Cuándo",
+    "who": "Quién",
+    "what": "Qué",
+    "cells": "Celdas modificadas",
+    "filterUser": "Filtrar por usuario",
+    "page": "Página {{page}} de {{pages}} · {{total}} eventos",
+    "prev": "Anterior",
+    "next": "Siguiente"
   }
 }

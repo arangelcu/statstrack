@@ -38,12 +38,12 @@ public class StatsService {
     private final Models models; private final Periods periods; private final Submissions submissions; private final Cells cells;
     private final Rows rows; private final Columns columns; private final Assignments assignments;
     private final Records records; private final RecordValues recordValues;
-    private final OrgEntityRepository entities; private final AppUserRepository users; private final UserScopeRepository scopes; private final ModelService modelService;
+    private final OrgEntityRepository entities; private final AppUserRepository users; private final dev.statstrack.audit.AuditService audit; private final UserScopeRepository scopes; private final ModelService modelService;
 
     public StatsService(Models models, Periods periods, Submissions submissions, Cells cells, Rows rows, Columns columns,
-                        Assignments assignments, Records records, RecordValues recordValues, OrgEntityRepository entities, AppUserRepository users, UserScopeRepository scopes, ModelService modelService) {
+                        Assignments assignments, Records records, RecordValues recordValues, OrgEntityRepository entities, AppUserRepository users, UserScopeRepository scopes, ModelService modelService, dev.statstrack.audit.AuditService audit) {
         this.models = models; this.periods = periods; this.submissions = submissions; this.cells = cells; this.rows = rows;
-        this.columns = columns; this.assignments = assignments; this.records = records; this.recordValues = recordValues; this.entities = entities; this.users = users; this.scopes = scopes; this.modelService = modelService;
+        this.columns = columns; this.assignments = assignments; this.records = records; this.recordValues = recordValues; this.entities = entities; this.users = users; this.scopes = scopes; this.audit = audit; this.modelService = modelService;
     }
 
     // ---- access ---------------------------------------------------------------------------------------------
@@ -143,15 +143,21 @@ public class StatsService {
         Map<Long, ModelColumn> cols = st.columns().stream().collect(Collectors.toMap(ModelColumn::getId, c -> c));
         Map<String, CellValue> existing = new HashMap<>();
         for (CellValue c : cells.findBySubmissionId(s.getId())) existing.put(c.getRowId() + ":" + c.getColumnId(), c);
+        Map<Long, String> rowCode = st.rows().stream().collect(Collectors.toMap(ModelRow::getId, ModelRow::getCode));
+        List<String> diffs = new ArrayList<>();
         for (CellInput in : inputs) {
             ModelColumn col = cols.get(in.columnId());
             if (!rowIds.contains(in.rowId()) || col == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.invalid");
             if (col.getFormula() != null || col.getAccumulateOf() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cell.computed");
             CellValue cv = existing.get(in.rowId() + ":" + in.columnId());
             BigDecimal v = in.value() == null ? null : in.value().setScale(4, RoundingMode.HALF_UP);
+            BigDecimal before = cv == null ? null : cv.getValue();
             if (cv == null) cells.save(new CellValue(s.getId(), in.rowId(), in.columnId(), v));
             else cv.setValue(v);
+            if (before == null ? v != null : v == null || before.compareTo(v) != 0)
+                diffs.add(rowCode.get(in.rowId()) + "." + col.getCode() + ": " + (before == null ? "∅" : before.stripTrailingZeros().toPlainString()) + " → " + (v == null ? "∅" : v.stripTrailingZeros().toPlainString()));
         }
+        audit.cells(e.getName() + " · " + p.getLabel(), diffs);
         s.setStatus(SubmissionStatus.DRAFT);
         return entry(uid, s.getPeriodId(), s.getEntityId());
     }

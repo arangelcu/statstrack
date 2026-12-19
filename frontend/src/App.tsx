@@ -6,6 +6,7 @@ import EntryPage from '@/pages/entry'
 import InboxPage from '@/pages/inbox'
 import Layout from '@/pages/layout'
 import Login from '@/pages/login'
+import AuditPage from '@/pages/audit'
 import UsersPage from '@/pages/users'
 import ModelDesigner from '@/pages/model-designer'
 import ModelsPage from '@/pages/models'
@@ -28,6 +29,7 @@ export default function App() {
               <Route path="entities" element={<EntitiesPage />} />
               <Route path="nomenclators" element={<NomenclatorsPage />} />
               <Route path="users" element={<UsersPage />} />
+              <Route path="audit" element={<AuditPage />} />
               <Route path="models" element={<ModelsPage />} />
               <Route path="models/:id" element={<ModelDesigner />} />
             </Route>

@@ -10,7 +10,8 @@
     "nomenclators": "Nomenclators",
     "models": "Models",
     "logout": "Sign out",
-    "users": "Users"
+    "users": "Users",
+    "audit": "History"
   },
   "login": {
     "title": "Sign in",
@@ -211,5 +212,16 @@
     "grid": "Import Excel",
     "result": "Import: {{created}} created, {{updated}} updated, {{skipped}} skipped",
     "gridResult": "Imported {{cells}} cells, {{ignored}} ignored"
+  },
+  "audit": {
+    "title": "Change history",
+    "when": "When",
+    "who": "Who",
+    "what": "What",
+    "cells": "Cells changed",
+    "filterUser": "Filter by user",
+    "page": "Page {{page}} of {{pages}} · {{total}} events",
+    "prev": "Previous",
+    "next": "Next"
   }
 }
