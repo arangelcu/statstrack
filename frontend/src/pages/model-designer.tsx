@@ -62,7 +62,7 @@ export default function ModelDesigner() {
   const unassign = useMutation({ mutationFn: (aid: number) => api.del(`/api/models/assignments/${aid}`), onSuccess: () => qc.invalidateQueries({ queryKey: ['assignments', id] }) })
 
   const [period, setPeriod] = useState({ label: '', startDate: '', endDate: '', dueDate: '' })
-  const openPeriod = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods`, { ...period, dueDate: period.dueDate || null }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
+  const openPeriod = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods`, { label: period.label, startDate: period.startDate || null, endDate: period.endDate || null, dueDate: period.dueDate || null }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
   const [gen, setGen] = useState({ from: '', to: '' })
   const generate = useMutation({ mutationFn: () => api.post(`/api/models/${id}/periods/generate`, { from: gen.from, to: gen.to, dueDays: 5 }), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }), onError: fail })
   const closePeriod = useMutation({ mutationFn: (pid: number) => api.put(`/api/models/periods/${pid}/close`), onSuccess: () => qc.invalidateQueries({ queryKey: ['periods', id] }) })
@@ -70,6 +70,7 @@ export default function ModelDesigner() {
   const entityName = (eid: number) => entities.data?.find((e) => e.id === eid)?.name ?? eid
   const s = structure.data
   const records = model.data?.shape === 'RECORDS'
+  const event = model.data?.periodicity === 'E'
   return (<>
     <PageTitle raw actions={<>
       <Button variant="outline" onClick={() => save.mutate()}>{t('common.save')}</Button>
@@ -148,15 +149,16 @@ export default function ModelDesigner() {
         <div className="grid grid-cols-2 gap-2">
           <TextField label={t('models.label')} value={period.label} onChange={(v) => setPeriod({ ...period, label: v })} />
           <DateField label={t('models.due')} value={period.dueDate} onChange={(v) => setPeriod({ ...period, dueDate: v })} />
-          <DateField label={t('models.start')} value={period.startDate} onChange={(v) => setPeriod({ ...period, startDate: v })} />
-          <DateField label={t('models.end')} value={period.endDate} onChange={(v) => setPeriod({ ...period, endDate: v })} />
+          {!event && <DateField label={t('models.start')} value={period.startDate} onChange={(v) => setPeriod({ ...period, startDate: v })} />}
+          {!event && <DateField label={t('models.end')} value={period.endDate} onChange={(v) => setPeriod({ ...period, endDate: v })} />}
         </div>
-        <Button className="mt-2" disabled={!period.label || !period.startDate || !period.endDate} onClick={() => openPeriod.mutate()}>{t('models.openPeriod')}</Button>
-        <div className="mt-4 grid grid-cols-[1fr_1fr_auto] items-end gap-2 border-t border-border pt-3">
+        {event && <p className="mt-2 text-xs text-muted-foreground">{t('models.eventHint')}</p>}
+        <Button className="mt-2" disabled={!period.label || (!event && (!period.startDate || !period.endDate))} onClick={() => openPeriod.mutate()}><Plus size={14} />{t('models.openPeriod')}</Button>
+        {!event && <div className="mt-4 grid grid-cols-[1fr_1fr_auto] items-end gap-2 border-t border-border pt-3">
           <DateField label={t('models.start')} value={gen.from} onChange={(v) => setGen({ ...gen, from: v })} />
           <DateField label={t('models.end')} value={gen.to} onChange={(v) => setGen({ ...gen, to: v })} />
           <Button variant="outline" disabled={!gen.from || !gen.to} onClick={() => generate.mutate()}>{t('models.generate')}</Button>
-        </div>
+        </div>}
       </Card>
     </div>
   </>)

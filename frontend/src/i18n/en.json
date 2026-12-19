@@ -148,7 +148,8 @@
     "dataType": "Data type",
     "typeNUMBER": "Number",
     "typeTEXT": "Text",
-    "typeDATE": "Date"
+    "typeDATE": "Date",
+    "eventHint": "An event is not tied to the calendar: just give it a name (for example \"Spring 2026 campaign\")."
   },
   "errors": {
     "generic": "Something went wrong",
@@ -245,5 +246,13 @@
     "page": "Page {{page}} of {{pages}}",
     "prev": "Previous",
     "next": "Next"
+  },
+  "periodicity": {
+    "D": "Daily",
+    "W": "Weekly",
+    "M": "Monthly",
+    "Q": "Quarterly",
+    "A": "Annual",
+    "E": "Event (no calendar)"
   }
 }

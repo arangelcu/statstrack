@@ -28,7 +28,7 @@ export default function ModelsPage() {
   })
   const cols: ColumnDef<StatModel>[] = [
     { header: t('common.code'), accessorKey: 'code' }, { header: t('common.name'), accessorKey: 'name' },
-    { header: t('models.periodicity'), accessorKey: 'periodicity' },
+    { header: t('models.periodicity'), accessorFn: (m) => t(`periodicity.${m.periodicity}`) },
     { header: t('models.shape'), accessorFn: (m) => t(`models.shape${m.shape}`) },
     { id: 'open', header: '', enableSorting: false, cell: ({ row }) => <Button asChild size="sm" variant="outline"><Link to={`/models/${row.original.id}`}>{t('common.edit')}</Link></Button> },
   ]
@@ -39,7 +39,7 @@ export default function ModelsPage() {
       <Form onSubmit={() => create.mutate()}>
         <TextField label={t('common.code')} value={form.code} onChange={(v) => setForm({ ...form, code: v })} required error={error} />
         <TextField label={t('common.name')} value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
-        <SelectField label={t('models.periodicity')} value={form.periodicity} onChange={(v) => setForm({ ...form, periodicity: v })} options={PERIODICITIES.map((p) => ({ value: p, label: p }))} />
+        <SelectField label={t('models.periodicity')} value={form.periodicity} onChange={(v) => setForm({ ...form, periodicity: v })} options={PERIODICITIES.map((p) => ({ value: p, label: t(`periodicity.${p}`) }))} />
         <SelectField label={t('models.shape')} value={form.shape} onChange={(v) => setForm({ ...form, shape: v })} options={[{ value: 'GRID', label: t('models.shapeGRID') }, { value: 'RECORDS', label: t('models.shapeRECORDS') }]} />
         <FormFooter onCancel={() => setOpen(false)} />
       </Form>

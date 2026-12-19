@@ -148,7 +148,8 @@
     "dataType": "Tipo de dato",
     "typeNUMBER": "Número",
     "typeTEXT": "Texto",
-    "typeDATE": "Fecha"
+    "typeDATE": "Fecha",
+    "eventHint": "Un evento no depende del calendario: basta con ponerle nombre (por ejemplo «Campaña primavera 2026»)."
   },
   "errors": {
     "generic": "Ocurrió un error",
@@ -245,5 +246,13 @@
     "page": "Página {{page}} de {{pages}}",
     "prev": "Anterior",
     "next": "Siguiente"
+  },
+  "periodicity": {
+    "D": "Diaria",
+    "W": "Semanal",
+    "M": "Mensual",
+    "Q": "Trimestral",
+    "A": "Anual",
+    "E": "Por evento (sin calendario)"
   }
 }

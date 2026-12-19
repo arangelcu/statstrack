@@ -29,7 +29,7 @@ public class ModelController {
     public record AssignmentForm(@NotNull Long entityId, @NotNull AssignMode mode) {}
     public record PeriodDto(Long id, Long modelId, String label, LocalDate startDate, LocalDate endDate, LocalDate dueDate, PeriodStatus status) {}
     public record GenerateForm(@NotNull LocalDate from, @NotNull LocalDate to, Integer dueDays) {}
-    public record PeriodForm(@NotBlank String label, @NotNull LocalDate startDate, @NotNull LocalDate endDate, LocalDate dueDate) {}
+    public record PeriodForm(@NotBlank String label, LocalDate startDate, LocalDate endDate, LocalDate dueDate) {}
 
     private static final String WRITE = "hasAnyRole('ADMIN','SUPERADMIN')";
     private final Models models; private final ModelService service;
@@ -97,11 +97,16 @@ public class ModelController {
 
     @PostMapping("/{id}/periods") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
     public PeriodDto openPeriod(@PathVariable Long id, @Valid @RequestBody PeriodForm f) {
-        service.model(id);
+        StatModel model = service.model(id);
         if (service.published(id).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "model.notPublished");
         if (periods.existsByModelIdAndLabel(id, f.label())) throw new ResponseStatusException(HttpStatus.CONFLICT, "code.duplicate");
+        // Event models are not tied to a calendar: a named occurrence needs no dates (today is used); calendar models do.
+        boolean event = model.getPeriodicity() == Periodicity.E;
+        if (!event && (f.startDate() == null || f.endDate() == null)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period.datesRequired");
+        LocalDate start = f.startDate() != null ? f.startDate() : LocalDate.now();
+        LocalDate end = f.endDate() != null ? f.endDate() : start;
         Period p = new Period();
-        p.setModelId(id); p.setLabel(f.label()); p.setStartDate(f.startDate()); p.setEndDate(f.endDate()); p.setDueDate(f.dueDate());
+        p.setModelId(id); p.setLabel(f.label()); p.setStartDate(start); p.setEndDate(end); p.setDueDate(f.dueDate());
         return dto(periods.save(p));
     }
 
