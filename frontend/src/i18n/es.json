@@ -404,5 +404,10 @@
     "empty": "No hay datos para graficar",
     "indicator": "Indicador",
     "series": "Columna"
+  },
+  "splash": {
+    "loading": "Cargando…",
+    "slow": "El servidor de la demo estaba dormido y está despertando; puede tardar hasta un minuto la primera vez.",
+    "signing": "Entrando…"
   }
 }

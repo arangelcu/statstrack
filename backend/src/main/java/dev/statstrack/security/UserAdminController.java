@@ -83,6 +83,7 @@ public class UserAdminController {
         // The session is bound to the caller's tenant, so the new tenant's first admin is inserted with plain SQL.
         jdbc.update("insert into app_user (tenant_id, username, password_hash, display_name, role, active) values (?, ?, ?, ?, 'ADMIN', true)",
             f.code(), f.adminUsername(), encoder.encode(f.adminPassword()), f.adminUsername());
+        dev.statstrack.nomenclator.DefaultNomenclators.ensureFor(jdbc, f.code());
         return created;
     }
 

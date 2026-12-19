@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, PageTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { api, type Entity, type Nomenclator, type Period, type StatModel } from '@/lib/api'
+import { api, type Entity, type Nomenclator, type NomenclatorItem, type Period, type StatModel } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 
 interface RowSpec { code: string; name: string; unit: string; parentCode: string; aggregation: string }
@@ -32,6 +32,8 @@ export default function ModelDesigner() {
   const assignments = useQuery({ queryKey: ['assignments', id], queryFn: () => api.get<Assignment[]>(`/api/models/${id}/assignments`) })
 
   const noms = useQuery({ queryKey: ['nomenclators'], queryFn: () => api.get<Nomenclator[]>('/api/nomenclators') })
+  const units = useQuery({ queryKey: ['units', noms.data?.find((n) => n.code === 'UNITS')?.id], enabled: !!noms.data?.some((n) => n.code === 'UNITS'),
+    queryFn: () => api.get<NomenclatorItem[]>(`/api/nomenclators/${noms.data!.find((n) => n.code === 'UNITS')!.id}/items`) })
   const [nomId, setNomId] = useState('')
   const [rows, setRows] = useState<RowSpec[]>([])
   const [cols, setCols] = useState<ColSpec[]>([])
@@ -122,7 +124,12 @@ export default function ModelDesigner() {
         <div key={i} className="grid grid-cols-[8rem_1fr_6rem_8rem_6rem_2rem] gap-2">
           <Input placeholder={t('common.code')} value={r.code} onChange={(e) => renameRow(i, e.target.value)} />
           <Input placeholder={t('common.name')} value={r.name} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-          <Input placeholder={t('common.unit')} value={r.unit} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))} />
+          <select aria-label={t('common.unit')} className="rounded-md border border-border bg-card px-1 text-sm" value={r.unit}
+            onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))}>
+            <option value="">{t('common.unit')}</option>
+            {r.unit && !units.data?.some((u) => u.code === r.unit) && <option value={r.unit}>{r.unit}</option>}
+            {(units.data ?? []).filter((u) => u.active).map((u) => <option key={u.code} value={u.code}>{u.code} · {u.name}</option>)}
+          </select>
           <select aria-label={t('models.parentRow')} className="rounded-md border border-border bg-card px-1 text-sm" value={r.parentCode}
             onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, parentCode: e.target.value } : x))}>
             <option value="">{t('models.noParent')}</option>

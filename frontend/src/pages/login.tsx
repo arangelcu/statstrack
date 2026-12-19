@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { TextField } from '@/components/fields'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Splash } from '@/components/splash'
 import { useAuth } from '@/lib/auth'
 
 export default function Login() {
@@ -14,13 +15,16 @@ export default function Login() {
   const [username, setUsername] = useState('admin')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    try { await login(tenant, username, password); nav('/') } catch { setError(t('login.error')) }
+    setBusy(true); setError('')
+    try { await login(tenant, username, password); nav('/') } catch { setError(t('login.error')); setBusy(false) }
   }
   return (
     <div className="grid min-h-screen place-items-center p-4">
+      {busy && <Splash message={t('splash.signing')} />}
       <Card className="w-full max-w-sm">
         <div className="mb-4 flex items-start justify-between">
           <div>
@@ -35,7 +39,7 @@ export default function Login() {
           <TextField label={t('login.tenant')} value={tenant} onChange={setTenant} />
           <TextField label={t('login.username')} value={username} onChange={setUsername} autoComplete="username" />
           <TextField label={t('login.password')} type="password" value={password} onChange={setPassword} error={error} autoComplete="current-password" />
-          <Button type="submit">{t('login.submit')}</Button>
+          <Button type="submit" disabled={busy}>{t('login.submit')}</Button>
           <p className="text-xs text-muted-foreground">{t('login.demo')}</p>
         </form>
       </Card>

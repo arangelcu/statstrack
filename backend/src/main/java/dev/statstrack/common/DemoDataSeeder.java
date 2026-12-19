@@ -188,6 +188,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private boolean seed(String code, String name, String user, Role role, String display) {
         if (tenants.findByCode(code).isPresent()) return false;
         tenants.save(new Tenant(code, name, "es"));
+        dev.statstrack.nomenclator.DefaultNomenclators.ensureFor(jdbc, code);
         TenantContext.set(code);
         try {
             users.save(new AppUser(user, encoder.encode(adminPassword), display, role));

@@ -80,3 +80,7 @@ table { font-variant-numeric: tabular-nums; }
 .dark[data-accent='orange'] { --color-primary: #f0985a; --color-primary-foreground: #1a0f06; }
 [data-accent='rose'] { --color-primary: #c2255c; --color-primary-foreground: #ffffff; }
 .dark[data-accent='rose'] { --color-primary: #ef7aa1; --color-primary-foreground: #1a0a10; }
+
+@keyframes splash-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.splash-bar { animation: splash-slide 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .splash-bar { animation: none; width: 100%; } }

@@ -404,5 +404,10 @@
     "empty": "Nothing to chart yet",
     "indicator": "Indicator",
     "series": "Column"
+  },
+  "splash": {
+    "loading": "Loading…",
+    "slow": "The demo server was asleep and is waking up; the first request can take up to a minute.",
+    "signing": "Signing in…"
   }
 }

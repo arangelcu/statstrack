@@ -27,6 +27,9 @@ test('a designer builds a model, publishes it and generates periods', async ({ p
   await page.getByRole('button', { name: /add indicator|añadir indicador/i }).click()
   await page.getByPlaceholder(/^(code|código)$/i).first().fill('R1')
   await page.getByPlaceholder(/^(name|nombre)$/i).first().fill('Row one')
+  // the unit comes from the default UNITS nomenclator
+  await page.getByLabel(/^(unit|unidad)$/i).first().selectOption('L')
+  await expect(page.getByLabel(/^(unit|unidad)$/i).first()).toHaveValue('L')
   await page.getByRole('button', { name: /add category|añadir categoría/i }).click()
   await page.getByPlaceholder(/^(code|código)$/i).last().fill('PLAN')
   await page.getByPlaceholder(/^(name|nombre)$/i).last().fill('Plan')

@@ -48,7 +48,7 @@ class OrganizationIntegrationTest {
     void linearNomenclatorRejectsChildren() throws Exception {
         String t = token();
         String n = mvc.perform(post("/api/nomenclators").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
-            .content("{\"code\":\"UNITS\",\"name\":\"Units\",\"structure\":\"LINEAR\"}")).andExpect(status().isCreated())
+            .content("{\"code\":\"CUSTOMLIST\",\"name\":\"Units\",\"structure\":\"LINEAR\"}")).andExpect(status().isCreated())
             .andReturn().getResponse().getContentAsString();
         String nid = id(n);
         String item = mvc.perform(post("/api/nomenclators/" + nid + "/items").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)

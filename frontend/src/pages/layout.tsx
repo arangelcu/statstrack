@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Splash } from '@/components/splash'
 import { TourPanel } from '@/components/tour-dialog'
 import { api, type InboxItem } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -27,7 +28,7 @@ export default function Layout() {
   const overdueCount = inbox.filter((i) => i.overdue).length
   const [tourOpen, setTourOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  if (loading) return <p className="p-6">{t('common.loading')}</p>
+  if (loading) return <Splash />
   if (!user) return <Navigate to="/login" replace />
   const admin = user.role === 'ADMIN' || user.role === 'SUPERADMIN'
   const designer = admin || user.role === 'DESIGNER'
