@@ -234,7 +234,8 @@
     "row.code.duplicate": "A row with that code already exists",
     "row.parent.invalid": "Invalid parent row",
     "version.empty": "The model needs at least one row and one column before publishing",
-    "version.noDraft": "Nothing to publish: add rows or columns to the model first"
+    "version.noDraft": "Nothing to publish: add rows or columns to the model first",
+    "validation.failed": "Check the fields: some required values are empty or badly formatted"
   },
   "records": {
     "add": "Add record",

@@ -234,7 +234,8 @@
     "row.code.duplicate": "Ya existe una fila con ese código",
     "row.parent.invalid": "Fila padre no válida",
     "version.empty": "El modelo necesita al menos una fila y una columna antes de publicarse",
-    "version.noDraft": "No hay cambios por publicar: añade filas o columnas al modelo primero"
+    "version.noDraft": "No hay cambios por publicar: añade filas o columnas al modelo primero",
+    "validation.failed": "Revisa los campos: hay datos obligatorios vacíos o con un formato no válido"
   },
   "records": {
     "add": "Añadir registro",

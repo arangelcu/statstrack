@@ -33,4 +33,11 @@ class ErrorKeyTest {
         post(admin, "/api/models", "{\"code\":\"KEYED\",\"name\":\"Again\",\"periodicity\":\"M\"}")
             .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("code.duplicate"));
     }
+
+    @Test
+    void validationFailuresNameTheFields() throws Exception {
+        post(login(), "/api/models", "{\"code\":\"\",\"name\":\"\"}")
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("validation.failed"))
+            .andExpect(jsonPath("$.fields").isArray());
+    }
 }
