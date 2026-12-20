@@ -120,7 +120,7 @@ export default function Layout() {
         </aside>
 
         <main id="main" className="min-w-0 flex-1 p-3 md:p-6">
-          <nav aria-label="breadcrumb" className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
+          <nav aria-label="breadcrumb" className="mb-4 flex items-center gap-1 text-xs text-muted-foreground">
             <Link to="/" className="hover:text-foreground">{t('app.name')}</Link>
             {current && current.to !== '/' && <><ChevronRight size={12} /><span className="font-medium text-foreground">{current.label}</span></>}
             {!current && loc.pathname.startsWith('/entry') && <><ChevronRight size={12} /><Link to="/" className="hover:text-foreground">{t('nav.inbox')}</Link><ChevronRight size={12} /><span className="font-medium text-foreground">{t('entry.title')}</span></>}
