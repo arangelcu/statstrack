@@ -32,7 +32,8 @@ export function successKey(method: string, url: string): string {
 /** Runs a request with the busy mask (writes only) and the result toasts: success for writes, a message for network and server failures. */
 async function tracked<T>(method: string, url: string, run: () => Promise<T>): Promise<T> {
   const write = method !== 'GET'
-  const stop = write ? startBusy() : () => {}
+  // Signing in is covered by the splash screen, so it never raises the mask.
+  const stop = write && !/\/auth\/login/.test(url) ? startBusy() : () => {}
   try {
     const out = await run()
     if (write) { const key = successKey(method, url); if (key) toast.success(i18n.t(key)) }

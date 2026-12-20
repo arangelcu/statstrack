@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { PageIconContext } from '@/components/ui/card'
 import { Splash } from '@/components/splash'
 import { TourPanel } from '@/components/tour-dialog'
 import { api, type InboxItem } from '@/lib/api'
@@ -47,6 +48,7 @@ export default function Layout() {
   const year = new Date().getFullYear()
   const tour = TOURS[loc.pathname]
   const switchTheme = () => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(next); setTheme(next) }
+  const pageIcon = loc.pathname.startsWith('/entry') ? Inbox : loc.pathname.startsWith('/profile') ? UserRound : undefined
   const current = links.find((l) => (l.end ? loc.pathname === l.to : loc.pathname.startsWith(l.to)))
 
   return (
@@ -124,7 +126,9 @@ export default function Layout() {
             {!current && loc.pathname.startsWith('/entry') && <><ChevronRight size={12} /><Link to="/" className="hover:text-foreground">{t('nav.inbox')}</Link><ChevronRight size={12} /><span className="font-medium text-foreground">{t('entry.title')}</span></>}
           </nav>
           {tour && tourOpen && <TourPanel key={loc.pathname} tour={tour} onClose={() => setTourOpen(false)} />}
-          <Outlet />
+          <PageIconContext.Provider value={current?.icon ?? pageIcon ?? null}>
+            <section className="rounded-2xl bg-card p-4 md:p-6"><Outlet /></section>
+          </PageIconContext.Provider>
         </main>
       </div>
 

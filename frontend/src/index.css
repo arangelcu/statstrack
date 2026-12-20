@@ -8,6 +8,7 @@
   --color-background: #f6f7f9;
   --color-foreground: #14161a;
   --color-card: #ffffff;
+  --color-inset: #f8f9fb;
   --color-muted: #eef0f3;
   --color-muted-foreground: #5a6170;
   --color-border: #d6dae1;
@@ -38,6 +39,7 @@
   --color-background: #1b1d21;
   --color-foreground: #e6e8eb;
   --color-card: #23262b;
+  --color-inset: #1c1e22;
   --color-muted: #2a2d33;
   --color-muted-foreground: #9aa1ad;
   --color-border: #32363d;

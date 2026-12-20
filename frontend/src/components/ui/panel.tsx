@@ -19,7 +19,7 @@ export function Panel({ open, onOpenChange, title, notice, children }: Props) {
         <h1 className="text-lg font-semibold">{title}</h1>
       </div>
       {notice}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm">{children}</div>
+      <div className="rounded-xl border border-border bg-inset p-5">{children}</div>
     </section>
   )
 }

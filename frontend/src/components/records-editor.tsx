@@ -19,7 +19,7 @@ export function RecordsEditor({ columns, records, editable, onChange }: Props) {
   const set = (i: number, code: string, v: string) =>
     onChange(records.map((r, j) => (j === i ? { ...r, values: { ...r.values, [code]: v } } : r)))
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="overflow-x-auto rounded-lg border border-border bg-inset">
       <table className="w-full text-sm">
         <thead className="bg-muted text-left">
           <tr>{columns.map((c) => <th key={c.code} className="px-3 py-2 font-medium">{c.name}</th>)}{editable && <th className="w-10" />}</tr>

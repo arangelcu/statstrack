@@ -40,7 +40,7 @@ export function DataTable<T>({ data, columns, getRowId, emptyLabel, className, p
   })
   const pages = Math.max(1, table.getPageCount())
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-border bg-card', className)}>
+    <div className={cn('overflow-hidden rounded-xl border border-border bg-inset', className)}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b-2 border-border text-left">

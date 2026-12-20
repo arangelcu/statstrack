@@ -27,7 +27,7 @@ export default function ProfilePage() {
     <div className="mx-auto w-full max-w-xl">
       <PageTitle>{t('profile.title')}</PageTitle>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div className="rounded-xl border border-border bg-inset p-5">
         <Form onSubmit={() => save.mutate()}>
           <TextField label={t('users.username')} value={user?.username ?? ''} onChange={() => {}} disabled />
           <TextField label={t('common.name')} value={form.displayName} onChange={(v) => setForm({ ...form, displayName: v })} required />
