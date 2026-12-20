@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { DateField, SelectField, TextField } from '@/components/fields'
 import { Button } from '@/components/ui/button'
 import { Card, PageTitle } from '@/components/ui/card'
@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { api, type Entity, type Nomenclator, type NomenclatorItem, type Period, type StatModel } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
+import { cn } from '@/lib/utils'
+
+const STEPS = ['design', 'publish', 'assign', 'periods'] as const
 
 interface RowSpec { code: string; name: string; unit: string; parentCode: string; aggregation: string }
 interface ColSpec { code: string; name: string; formula: string; accumulateOf: string; accumulateScope: string; dataType: string }
@@ -101,16 +104,29 @@ export default function ModelDesigner() {
 
   const entityName = (eid: number) => entities.data?.find((e) => e.id === eid)?.name ?? eid
   const s = structure.data
+  const [step, setStep] = useState(1)
+  /** Assigning and opening periods need a published version; a draft after the first version means an earlier one is published. */
+  const published = !!structure.data && (structure.data.status === 'PUBLISHED' || structure.data.number > 1)
   const records = model.data?.shape === 'RECORDS'
   const event = model.data?.periodicity === 'E'
   return (<>
-    <PageTitle raw actions={<>
-      <Button variant="outline" onClick={() => { const err = validate(); if (err) setMsg({ kind: 'error', text: err }); else save.mutate() }}>{t('common.save')}</Button>
-      <Button disabled={s?.status !== 'DRAFT'} onClick={() => publish.mutate()}>{t('models.publish')}</Button>
-    </>}>{model.data?.name} {s && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t('models.version', { n: s.number })} · {t(`status.${s.status}`)}</span>}</PageTitle>
+    <PageTitle raw>{model.data?.name} {s && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-sm">{t('models.version', { n: s.number })} · {t(`status.${s.status}`)}</span>}</PageTitle>
     {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
-    {!records && <Card className="mb-4">
+    <ol aria-label={t('models.steps')} className="mb-4 flex flex-wrap gap-2">
+      {STEPS.map((st, n) => {
+        const num = n + 1, locked = num >= 3 && !published
+        return (<li key={st}>
+          <button type="button" disabled={locked} aria-current={step === num ? 'step' : undefined} onClick={() => setStep(num)}
+            className={cn('flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50',
+              step === num ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted')}>
+            <span className={cn('grid h-5 w-5 place-items-center rounded-full text-xs', step === num ? 'bg-white/25' : 'bg-muted')}>{num < step || (num === 2 && published) ? <Check size={12} /> : num}</span>
+            {t(`models.step.${st}`)}
+          </button></li>)
+      })}
+    </ol>
+
+    {step === 1 && !records && <Card className="mb-4">
       <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{t('models.rows')}</h2>
         <div className="flex items-center gap-2">
           <select aria-label={t('models.fromNomenclator')} className="h-8 rounded-md border bg-background px-2 text-sm" value={nomId} onChange={(e) => setNomId(e.target.value)}>
@@ -140,7 +156,7 @@ export default function ModelDesigner() {
         </div>))}</div>
     </Card>}
 
-    <Card className="mb-4">
+    {step === 1 && <Card className="mb-4">
       <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{records ? t('models.fields') : t('models.columns')}</h2>
         <Button size="sm" variant="outline" onClick={() => setCols([...cols, { code: '', name: '', formula: '', accumulateOf: '', accumulateScope: 'YEAR', dataType: 'NUMBER' }])}><Plus size={14} />{t('models.addColumn')}</Button></div>
       <div className="flex flex-col gap-2">{cols.map((c, i) => (
@@ -175,10 +191,28 @@ export default function ModelDesigner() {
           </select>
           <Button size="icon" aria-label={t('common.delete')} onClick={() => setCols(cols.filter((_, j) => j !== i))}><Trash2 size={14} /></Button>
         </div>)))}</div>
-    </Card>
+    </Card>}
+    {step === 1 && <div className="mb-4 flex justify-end gap-2">
+      <Button variant="outline" onClick={() => { const err = validate(); if (err) setMsg({ kind: 'error', text: err }); else save.mutate() }}>{t('common.save')}</Button>
+      <Button onClick={() => { const err = validate(); if (err) setMsg({ kind: 'error', text: err }); else save.mutate(undefined, { onSuccess: () => setStep(2) }) }}>{t('models.saveAndContinue')}<ChevronRight size={14} /></Button>
+    </div>}
 
-    <div className="grid gap-4 md:grid-cols-2">
-      <Card>
+    {step === 2 && <Card className="mb-4">
+      <h2 className="mb-2 font-semibold">{t('models.step.publish')}</h2>
+      <p className="mb-3 text-sm text-muted-foreground">{t('models.publishHelp')}</p>
+      {s && <p className="mb-3 text-sm">{t('models.version', { n: s.number })} · {t(`status.${s.status}`)} · {t('models.counts', { rows: s.rows.length, columns: s.columns.length })}</p>}
+      {!s && <Notice kind="warning">{t('models.designFirst')}</Notice>}
+      {published && s?.status === 'PUBLISHED' && <Notice kind="success">{t('models.alreadyPublished')}</Notice>}
+      <div className="mt-3 flex justify-between">
+        <Button variant="outline" onClick={() => setStep(1)}><ChevronLeft size={14} />{t('models.back')}</Button>
+        {s?.status === 'DRAFT'
+          ? <Button onClick={() => publish.mutate(undefined, { onSuccess: () => setStep(3) })}>{t('models.publish')}</Button>
+          : <Button disabled={!published} onClick={() => setStep(3)}>{t('models.next')}<ChevronRight size={14} /></Button>}
+      </div>
+    </Card>}
+
+    {step >= 3 && <div className="mb-4">
+      {step === 3 && <Card>
         <h2 className="mb-2 font-semibold">{t('models.assignments')}</h2>
         <ul className="mb-3 text-sm">{(assignments.data ?? []).map((a) => (
           <li key={a.id} className="flex items-center justify-between border-b border-border py-1">{entityName(a.entityId)} · {t(`models.${a.mode}`)}
@@ -188,10 +222,10 @@ export default function ModelDesigner() {
           <SelectField label={t('models.mode')} value={assign.mode} onChange={(v) => setAssign({ ...assign, mode: v })} options={[{ value: 'SELF', label: t('models.SELF') }, { value: 'DESCENDANTS', label: t('models.DESCENDANTS') }]} />
           <Button disabled={!assign.entityId} onClick={() => doAssign.mutate()}>{t('models.assign')}</Button>
         </div>
-      </Card>
-      <Card>
+      </Card>}
+      {step === 4 && <Card>
         <h2 className="mb-2 font-semibold">{t('models.periods')}</h2>
-        {!structure.isLoading && structure.data?.status !== 'PUBLISHED' && <Notice kind="warning">{t('models.publishFirst')}</Notice>}
+        {!published && <Notice kind="warning">{t('models.publishFirst')}</Notice>}
         <ul className="mb-3 text-sm">{(periods.data ?? []).map((p) => (
           <li key={p.id} className="flex items-center justify-between border-b border-border py-1">{p.label} · {t(`status.${p.status}`)}
             {p.status === 'OPEN' && <Button size="sm" variant="outline" onClick={() => closePeriod.mutate(p.id)}>{t('models.closePeriod')}</Button>}</li>))}</ul>
@@ -209,7 +243,13 @@ export default function ModelDesigner() {
           <Button variant="outline" disabled={!gen.from || !gen.to} onClick={() => generate.mutate()}>{t('models.generate')}</Button>
           {genCount !== null && <span className="self-center text-sm text-muted-foreground">{t('models.generated', { count: genCount })}</span>}
         </div>}
-      </Card>
-    </div>
+      </Card>}
+      <div className="mt-4 flex justify-between">
+        <Button variant="outline" onClick={() => setStep(step - 1)}><ChevronLeft size={14} />{t('models.back')}</Button>
+        {step === 3
+          ? <Button onClick={() => setStep(4)}>{t('models.next')}<ChevronRight size={14} /></Button>
+          : <Button asChild><Link to="/models"><Check size={14} />{t('models.finish')}</Link></Button>}
+      </div>
+    </div>}
   </>)
 }

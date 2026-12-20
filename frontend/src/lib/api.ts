@@ -1,3 +1,6 @@
+import i18n from '@/i18n'
+import { startBusy, toast } from './feedback'
+
 const TOKEN_KEY = 'statstrack.token'
 
 export const tokenStore = {
@@ -13,7 +16,38 @@ export class ApiError extends Error {
   constructor(public status: number, public key: string) { super(key) }
 }
 
+/** Which confirmation a successful write earns; the first matching rule wins. */
+const SUCCESS_RULES: [RegExp, string][] = [
+  [/\/auth\/login/, ''],
+  [/\/submit$/, 'toast.submitted'], [/\/approve$/, 'toast.approved'], [/\/return$/, 'toast.returned'],
+  [/\/publish$/, 'toast.published'], [/\/periods\/generate$/, 'toast.periodsGenerated'], [/\/close$/, 'toast.periodClosed'],
+  [/\/entry\/start|\/start/, 'toast.started'], [/\/import/, 'toast.imported'], [/\/assignments/, 'toast.assigned'],
+  [/\/periods$/, 'toast.periodOpened'],
+]
+export function successKey(method: string, url: string): string {
+  for (const [re, key] of SUCCESS_RULES) if (re.test(url.split('?')[0])) return key
+  return method === 'DELETE' ? 'toast.deleted' : method === 'PUT' ? 'toast.saved' : 'toast.created'
+}
+
+/** Runs a request with the busy mask (writes only) and the result toasts: success for writes, a message for network and server failures. */
+async function tracked<T>(method: string, url: string, run: () => Promise<T>): Promise<T> {
+  const write = method !== 'GET'
+  const stop = write ? startBusy() : () => {}
+  try {
+    const out = await run()
+    if (write) { const key = successKey(method, url); if (key) toast.success(i18n.t(key)) }
+    return out
+  } catch (e) {
+    if (e instanceof ApiError ? e.status >= 500 : true) toast.error(i18n.t(e instanceof ApiError ? 'toast.server' : 'toast.network'))
+    throw e
+  } finally { stop() }
+}
+
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  return tracked(method, url, () => rawRequest<T>(method, url, body))
+}
+
+async function rawRequest<T>(method: string, url: string, body?: unknown): Promise<T> {
   const token = tokenStore.get()
   const res = await fetch(BASE + url, {
     method,
@@ -38,7 +72,8 @@ export const api = {
   put: <T>(url: string, body?: unknown) => request<T>('PUT', url, body ?? {}),
   del: (url: string) => request<void>('DELETE', url),
   /** Uploads one file as multipart form data. */
-  async upload<T>(url: string, file: File): Promise<T> {
+  upload<T>(url: string, file: File): Promise<T> { return tracked('POST', url, () => api.rawUpload<T>(url, file)) },
+  async rawUpload<T>(url: string, file: File): Promise<T> {
     const token = tokenStore.get()
     const form = new FormData()
     form.append('file', file)

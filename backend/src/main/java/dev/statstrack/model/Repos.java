@@ -20,6 +20,10 @@ public final class Repos {
     public interface Rows extends JpaRepository<ModelRow, Long> {
         List<ModelRow> findByVersionIdOrderBySortOrder(Long versionId);
         void deleteByVersionId(Long versionId);
+        /** Detaches children from their parents so the rows of a version can be deleted in any order. */
+        @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+        @org.springframework.data.jpa.repository.Query("update ModelRow r set r.parentId = null where r.versionId = :versionId")
+        void clearParents(@org.springframework.data.repository.query.Param("versionId") Long versionId);
     }
     public interface Columns extends JpaRepository<ModelColumn, Long> {
         List<ModelColumn> findByVersionIdOrderBySortOrder(Long versionId);

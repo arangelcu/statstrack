@@ -62,6 +62,7 @@ public class ModelService {
             int next = latest(modelId).map(v -> v.getNumber() + 1).orElse(1);
             return versions.save(new ModelVersion(modelId, next));
         });
+        rows.clearParents(draft.getId());
         rows.deleteByVersionId(draft.getId());
         columns.deleteByVersionId(draft.getId());
         rows.flush();

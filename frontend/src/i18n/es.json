@@ -59,7 +59,9 @@
     "no": "No",
     "add": "Añadir",
     "confirmAction": "Confirmar",
-    "back": "Volver"
+    "back": "Volver",
+    "close": "Cerrar",
+    "working": "Procesando…"
   },
   "status": {
     "none": "Sin iniciar",
@@ -169,7 +171,22 @@
     "noParent": "Sin padre",
     "blankCodeName": "Cada elemento de «{{part}}» necesita código y nombre",
     "duplicateCode": "El código «{{code}}» está repetido",
-    "insertColumn": "Insertar referencia a una columna"
+    "insertColumn": "Insertar referencia a una columna",
+    "steps": "Pasos para configurar el modelo",
+    "saveAndContinue": "Guardar y continuar",
+    "next": "Siguiente",
+    "back": "Anterior",
+    "finish": "Finalizar",
+    "publishHelp": "Publicar congela esta versión del diseño: desde entonces se puede asignar a entidades y abrir períodos. Si luego cambias el diseño se crea una versión nueva.",
+    "counts": "{{rows}} indicadores, {{columns}} categorías",
+    "designFirst": "Primero diseña y guarda el modelo en el paso 1.",
+    "alreadyPublished": "Esta versión ya está publicada. Continúa con la asignación.",
+    "step": {
+      "design": "Diseño",
+      "publish": "Publicar",
+      "assign": "Asignar",
+      "periods": "Períodos"
+    }
   },
   "errors": {
     "generic": "Ocurrió un error",
@@ -409,5 +426,23 @@
     "loading": "Cargando…",
     "slow": "El servidor de la demo estaba dormido y está despertando; puede tardar hasta un minuto la primera vez.",
     "signing": "Entrando…"
+  },
+  "toast": {
+    "saved": "Cambios guardados",
+    "created": "Creado correctamente",
+    "deleted": "Eliminado",
+    "done": "Operación realizada",
+    "submitted": "Informe enviado",
+    "approved": "Informe aprobado",
+    "returned": "Informe devuelto",
+    "published": "Modelo publicado",
+    "periodClosed": "Período cerrado",
+    "started": "Llenado iniciado",
+    "imported": "Importación completada",
+    "assigned": "Modelo asignado",
+    "periodsGenerated": "Períodos generados",
+    "periodOpened": "Período abierto",
+    "network": "No se pudo conectar con el servidor. Reintenta en unos segundos.",
+    "server": "El servidor tuvo un problema. Reintenta en unos segundos."
   }
 }

@@ -59,7 +59,9 @@
     "no": "No",
     "add": "Add",
     "confirmAction": "Confirm",
-    "back": "Back"
+    "back": "Back",
+    "close": "Close",
+    "working": "Working…"
   },
   "status": {
     "none": "Not started",
@@ -169,7 +171,22 @@
     "noParent": "No parent",
     "blankCodeName": "Every item in “{{part}}” needs a code and a name",
     "duplicateCode": "The code “{{code}}” is repeated",
-    "insertColumn": "Insert a column reference"
+    "insertColumn": "Insert a column reference",
+    "steps": "Steps to set up the model",
+    "saveAndContinue": "Save and continue",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Finish",
+    "publishHelp": "Publishing freezes this version of the design: from then on it can be assigned to entities and periods can be opened. If you change the design later a new version is created.",
+    "counts": "{{rows}} indicators, {{columns}} categories",
+    "designFirst": "Design and save the model in step 1 first.",
+    "alreadyPublished": "This version is already published. Continue with the assignment.",
+    "step": {
+      "design": "Design",
+      "publish": "Publish",
+      "assign": "Assign",
+      "periods": "Periods"
+    }
   },
   "errors": {
     "generic": "Something went wrong",
@@ -409,5 +426,23 @@
     "loading": "Loading…",
     "slow": "The demo server was asleep and is waking up; the first request can take up to a minute.",
     "signing": "Signing in…"
+  },
+  "toast": {
+    "saved": "Changes saved",
+    "created": "Created successfully",
+    "deleted": "Deleted",
+    "done": "Done",
+    "submitted": "Report submitted",
+    "approved": "Report approved",
+    "returned": "Report returned",
+    "published": "Model published",
+    "periodClosed": "Period closed",
+    "started": "Entry started",
+    "imported": "Import completed",
+    "assigned": "Model assigned",
+    "periodsGenerated": "Periods generated",
+    "periodOpened": "Period opened",
+    "network": "Could not reach the server. Try again in a few seconds.",
+    "server": "The server had a problem. Try again in a few seconds."
   }
 }

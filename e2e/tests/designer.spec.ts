@@ -21,8 +21,8 @@ test('a designer builds a model, publishes it and generates periods', async ({ p
   await page.getByRole('button', { name: /^(save|guardar)$/i }).click()
   await page.getByRole('row', { name: new RegExp(code) }).getByRole('link').click()
 
-  // Without a published version the page explains why periods cannot be generated yet.
-  await expect(page.getByText(/publish the model|publica el modelo/i)).toBeVisible()
+  // The setup is a guided flow: only the design step is visible at first, periods come last.
+  await expect(page.getByRole('button', { name: /generate periods|generar períodos/i })).toHaveCount(0)
 
   await page.getByRole('button', { name: /add indicator|añadir indicador/i }).click()
   await page.getByPlaceholder(/^(code|código)$/i).first().fill('R1')
@@ -48,9 +48,11 @@ test('a designer builds a model, publishes it and generates periods', async ({ p
   await page.getByLabel(/insert a column reference|insertar referencia/i).last().selectOption('PLAN')
   await expect(page.getByPlaceholder(/formula|fórmula/i).last()).toHaveValue('[PLAN]')
   await page.getByRole('button', { name: /^(save|guardar)$/i }).click()
-  await expect(page.getByText(/saved|guardado/i).first()).toBeVisible()
-  await page.getByRole('button', { name: /publish version|publicar versión/i }).click()
-  await expect(page.getByText(/publish the model|publica el modelo/i)).toBeHidden()
+  await expect(page.locator('[data-toast=success]').first()).toBeVisible()   // every write confirms itself with a toast
+  await page.getByRole('button', { name: /save and continue|guardar y continuar/i }).click()
+  await page.getByRole('button', { name: /^(publish version|publicar versión)$/i }).click()
+  await expect(page.getByRole('heading', { name: /assignments|asignaciones/i })).toBeVisible()
+  await page.getByRole('button', { name: /^(next|siguiente)$/i }).click()
 
   await page.getByLabel(/^(start|inicio)/i).last().fill('2027-01-01')
   await page.getByLabel(/^(end|fin)/i).last().fill('2027-03-31')

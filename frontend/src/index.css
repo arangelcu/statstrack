@@ -35,12 +35,12 @@
 }
 
 .dark {
-  --color-background: #15171b;
-  --color-foreground: #e8eaee;
-  --color-card: #1e2126;
-  --color-muted: #272b32;
-  --color-muted-foreground: #a2a9b6;
-  --color-border: #3a3f48;
+  --color-background: #1b1d21;
+  --color-foreground: #e6e8eb;
+  --color-card: #23262b;
+  --color-muted: #2a2d33;
+  --color-muted-foreground: #9aa1ad;
+  --color-border: #32363d;
   --color-primary: #6f93ee;
   --color-primary-foreground: #0d1117;
   --color-success: #7fd085;
@@ -57,8 +57,8 @@
   --color-chart-4: #f2b83a;
   --color-chart-5: #f07378;
   --color-chart-6: #a98ee0;
-  --color-shell: #101215;
-  --color-shell-hover: #1c1f24;
+  --color-shell: #1f2226;
+  --color-shell-hover: #2b2f35;
 }
 
 body { @apply bg-background text-foreground antialiased; font-family: var(--font-sans); }
@@ -84,3 +84,9 @@ table { font-variant-numeric: tabular-nums; }
 @keyframes splash-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 .splash-bar { animation: splash-slide 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .splash-bar { animation: none; width: 100%; } }
+
+/* Dark theme details: accent-colored table headers with a fine accent rule and subtly alternating rows. */
+.dark thead th { color: var(--color-primary); }
+.dark thead { border-bottom-color: var(--color-primary); }
+.dark tbody tr:nth-child(even) { background-color: color-mix(in oklab, var(--color-card) 90%, white 4%); }
+.dark tbody tr:hover { background-color: var(--color-muted); }

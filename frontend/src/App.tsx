@@ -11,6 +11,8 @@ import AuditPage from '@/pages/audit'
 import ProfilePage from '@/pages/profile'
 import UsersPage from '@/pages/users'
 import ModelDesigner from '@/pages/model-designer'
+import { BusyMask } from '@/components/busy-mask'
+import { Toaster } from '@/components/toaster'
 import ModelsPage from '@/pages/models'
 import NomenclatorsPage from '@/pages/nomenclators'
 import SummaryPage from '@/pages/summary'
@@ -32,6 +34,8 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <Toaster />
+        <BusyMask />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
